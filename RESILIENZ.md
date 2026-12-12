@@ -39,3 +39,7 @@ Die Publikumskennung ist an den Browserspeicher gebunden. Mehrere Browser oder g
 Beim nächsten Softwareupdate sowohl den App-Versionsparameter in `index.html` und `sw.js` als auch den Cache-Namen in `sw.js` aktualisieren. Aktive Tabs wechseln ihre Service-Worker-Version erst nach ihrem Schliessen; dadurch wird eine laufende Wertung nicht durch ein Update ersetzt.
 
 Der Backend-Sicherheitsstand wurde ebenfalls aktualisiert. Nach der Installation meldet `npm audit` keine bekannten Sicherheitslücken. Die bestehende Projektplattform startet mit dem aktualisierten Build; ihre vier Hauptseiten liefern erfolgreiche Antworten.
+
+## Live-Prüfung nach der Backend-Veröffentlichung
+
+Backend-Version 34 (Quellcode `f78262f57eb087796ed5d90c937c451e7c1652ec`) wurde erfolgreich veröffentlicht. Anschliessend bestanden am 12. Dezember 2026 um 16:06 Uhr (Zürich) 100 Statusabfragen mit maximal zehn gleichzeitig laufenden Anfragen: 100 × HTTP 200, korrekte Statusstruktur sowie Cache- und CORS-Header. Gemessene Antwortzeit: Median 219 ms, 95. Perzentil 734 ms, Maximum 925 ms. Das öffentliche Podiums-API antwortete ebenfalls mit HTTP 200. Diese begrenzte Live-Probe enthielt keinerlei Stimmen- oder Einstellungsschreibvorgänge und ist kein Kapazitätsversprechen.
