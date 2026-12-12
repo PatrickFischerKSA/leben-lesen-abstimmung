@@ -6,14 +6,20 @@
   <meta name="theme-color" content="#17233f">
   <title>LEBEN LESEN · Abstimmung</title>
   <meta name="description" content="Publikums- und Juryabstimmung für das FMS-Kreativprojekt LEBEN LESEN.">
-  <link rel="stylesheet" href="style.css?v=20261212-round3">
+  <link rel="stylesheet" href="style.css?v=20261212-qr7">
 </head>
 <body>
   <header class="topbar"><a href="./">FMS<span>/</span>LEBEN</a><nav><button data-view="vote">Abstimmen</button><button data-view="podium">Podium</button><button data-view="jury">Jury</button><button data-view="admin">Leitung</button></nav></header>
+  <aside class="qr-rail" aria-label="Dauerhafter Zugang zur Abstimmung">
+    <div class="qr-rail-copy"><strong>Wieder einsteigen</strong><p>Rausgeflogen? Scanne diesen Code erneut.</p></div>
+    <a class="qr-link" href="./" aria-label="Abstimmung erneut öffnen"><img src="qr.svg" alt="QR-Code: LEBEN LESEN Abstimmung öffnen" width="640" height="640"></a>
+    <div class="qr-rail-actions"><button id="qr-enlarge" type="button">QR-Code gross anzeigen</button><button id="return-to-vote" type="button">Zur Abstimmung</button></div>
+  </aside>
+  <dialog id="qr-dialog" aria-labelledby="qr-dialog-title"><h2 id="qr-dialog-title">Zur Abstimmung zurück</h2><img src="qr.svg" alt="QR-Code zur Abstimmung" width="640" height="640"><p>Scannen und das aktuell freigegebene Werk bewerten.</p><form method="dialog"><button>Schliessen</button></form></dialog>
   <main>
     <section class="hero">
       <div><p class="eyebrow">Publikums- und Juryabstimmung · 18. Dezember</p><h1>Was bleibt<br><em>hängen?</em></h1><p class="lead">Bewerte jedes Werk aus vier Perspektiven. Nicht die aufwendigste Arbeit gewinnt, sondern jene, deren Gedanke, Form und Wirkung gemeinsam tragen.</p></div>
-      <aside><img src="qr.svg" alt="QR-Code zu dieser Abstimmungsseite"><div><span id="event-status" class="status">Status wird geladen</span><strong>1–5 Punkte</strong><small>pro Kriterium · maximal 20 pro Werk</small></div></aside>
+      <aside><div><span id="event-status" class="status">Status wird geladen</span><strong>1–5 Punkte</strong><small>pro Kriterium · maximal 20 pro Werk</small></div></aside>
     </section>
 
     <section id="notice" role="status" aria-live="polite" class="notice" hidden></section>
@@ -74,6 +80,6 @@
     </section>
   </main>
   <footer><span>LEBEN LESEN · FMS Kreativprojekt</span><a href="https://leben-lesen-fms.patrickoliverfischer.chatgpt.site/#abstimmung">Kriterien und Projektseite</a></footer>
-  <script src="app.js?v=20261212-round3" defer></script>
+  <script src="app.js?v=20261212-qr7" defer></script>
 </body>
 </html>

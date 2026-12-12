@@ -4,3 +4,23 @@
 .rating-scale{border:1px solid var(--ink);margin:42px 0;padding:clamp(24px,4vw,48px)}.rating-scale h3{font-family:Georgia,serif;font-size:clamp(2rem,4vw,3.5rem);margin:0 0 32px}.scale-table{font-size:1.05rem}.scale-table>div{align-items:start;border-top:1px solid var(--line);display:grid;gap:22px;grid-template-columns:90px minmax(180px,.65fr) 1.5fr;padding:15px 6px}.scale-table .scale-head{border-top:0;font-size:.78rem;letter-spacing:.07em;padding-top:0;text-transform:uppercase}.scale-table strong{font-family:Georgia,serif;font-size:1.35rem}.scale-table span:last-child{line-height:1.45}@media(max-width:700px){.scale-table>div{gap:6px;grid-template-columns:46px 1fr;padding:17px 0}.scale-table>div span:last-child{grid-column:2}.scale-table .scale-head b:last-child{display:none}}
 
 .round-control{margin-top:32px;max-width:760px}.round-control label{display:block;font-weight:800;margin-bottom:10px}.round-control select{width:100%;font:inherit;font-size:1rem;background:white;color:var(--ink);border:1px solid var(--ink);padding:16px}.round-control p,.round-wait{font-size:1rem;line-height:1.5}.round-wait{grid-column:1/-1;border:1px solid var(--ink);padding:24px}
+
+/* A reserved rail keeps the recovery code visible without covering controls. */
+:root{--qr-rail-width:clamp(220px,22vw,300px)}
+body{padding-right:var(--qr-rail-width)}
+.qr-rail{position:fixed;inset:0 0 0 auto;width:var(--qr-rail-width);z-index:40;background:var(--yellow);border-left:2px solid var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;padding:24px;text-align:center;overflow:auto}
+.qr-rail strong{font-family:Georgia,serif;font-size:1.6rem}.qr-rail p{font-size:1rem;line-height:1.4;margin:10px 0 0}
+.qr-link{display:block;background:white;padding:8px;width:100%;max-width:260px;flex:none}.qr-link img{display:block;width:100%;height:auto;aspect-ratio:1}
+.qr-rail-actions{display:grid;gap:10px;width:100%;max-width:260px}.qr-rail button,#qr-dialog button{font:inherit;font-size:1rem;font-weight:750;border:1px solid var(--ink);background:var(--ink);color:white;padding:12px;cursor:pointer}
+.qr-rail button:not(:first-child){background:transparent;color:var(--ink)}
+#qr-dialog{border:2px solid var(--ink);background:white;color:var(--ink);width:min(640px,calc(100vw - 24px));max-height:calc(100dvh - 24px);padding:24px;text-align:center;overflow:auto}
+#qr-dialog::backdrop{background:rgba(23,35,63,.85)}#qr-dialog h2{font:500 clamp(1.5rem,4vw,2.5rem) Georgia,serif;margin:0 0 16px}#qr-dialog>img{width:min(100%,60dvh);height:auto;aspect-ratio:1;display:block;margin:auto}#qr-dialog p{font-size:1rem;line-height:1.4}#qr-dialog button{min-width:150px}
+.hero{grid-template-columns:1fr;min-height:auto;gap:28px}.hero h1{font-size:clamp(4.5rem,9vw,10rem)}.hero aside{box-shadow:none;padding:20px}.hero aside div{display:flex;align-items:center;flex-wrap:wrap;gap:14px}.hero aside strong{font-size:1.5rem}
+.panel-head{grid-template-columns:1fr;gap:14px}.team-picker{grid-template-columns:1fr}.team-card{min-height:150px}.team-card strong{margin-top:24px}
+.deck-toolbar{left:calc((100vw - var(--qr-rail-width))/2);max-width:calc(100vw - var(--qr-rail-width) - 24px);flex-wrap:wrap;justify-content:center}.mini-podium{max-width:100%}
+html:fullscreen{overflow:auto;background:var(--paper)}
+@media(max-width:900px){body{padding-right:0;padding-bottom:calc(124px + env(safe-area-inset-bottom))}.qr-rail{inset:auto 0 0;width:100%;height:calc(124px + env(safe-area-inset-bottom));padding:10px 14px calc(10px + env(safe-area-inset-bottom));border-left:0;border-top:2px solid var(--ink);display:grid;grid-template-columns:96px 1fr;gap:14px;text-align:left;overflow:visible}.qr-link{grid-column:1;grid-row:1/3;width:96px;padding:0}.qr-rail-copy{grid-column:2}.qr-rail strong{font-family:inherit;font-size:1rem}.qr-rail p{display:none}.qr-rail-actions{grid-column:2;display:flex;flex-wrap:wrap;gap:6px;max-width:none}.qr-rail button{font-size:.875rem;padding:8px}.deck-toolbar{left:50%;max-width:calc(100vw - 16px);bottom:calc(132px + env(safe-area-inset-bottom))}.panel,.podium-view{scroll-margin-top:90px}}
+@media(max-height:500px) and (min-width:901px){.qr-rail{padding:12px;gap:10px}.qr-link{max-width:150px}.qr-rail p{display:none}.qr-rail-actions{gap:5px}.qr-rail button{padding:8px}}
+@media print{body{padding:0}.qr-rail{position:static;width:100%;border:0;break-inside:avoid}.qr-link{width:180px}.qr-rail-actions,#qr-dialog{display:none}}
+
+.method{grid-template-columns:1fr}.formula strong{white-space:nowrap}

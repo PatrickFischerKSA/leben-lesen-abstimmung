@@ -54,3 +54,9 @@ Der Backend-Sicherheitsstand wurde ebenfalls aktualisiert. Nach der Installation
 ## Live-Prüfung nach der Backend-Veröffentlichung
 
 Backend-Version 34 (Quellcode `f78262f57eb087796ed5d90c937c451e7c1652ec`) wurde erfolgreich veröffentlicht. Anschliessend bestanden am 12. Dezember 2026 um 16:06 Uhr (Zürich) 100 Statusabfragen mit maximal zehn gleichzeitig laufenden Anfragen: 100 × HTTP 200, korrekte Statusstruktur sowie Cache- und CORS-Header. Gemessene Antwortzeit: Median 219 ms, 95. Perzentil 734 ms, Maximum 925 ms. Das öffentliche Podiums-API antwortete ebenfalls mit HTTP 200. Diese begrenzte Live-Probe enthielt keinerlei Stimmen- oder Einstellungsschreibvorgänge und ist kein Kapazitätsversprechen.
+
+## Dauerhaft sichtbarer Wiedereinstieg
+
+Der QR-Code ist auf grossen Bildschirmen in einer festen Seitenleiste sichtbar, auf Handys in einer festen unteren Leiste. Er bleibt beim Scrollen und beim Wechsel zwischen Abstimmung, Jury, Regie und Podium sichtbar. Vollbild wird für die gesamte Seite geöffnet, damit der QR-Code erhalten bleibt. «QR-Code gross anzeigen» öffnet eine grosse Scanansicht; «Zur Abstimmung» führt ohne Neuladen zum aktuellen Bewertungszugang zurück. Der QR-Code wurde lokal dekodiert und verweist direkt auf https://patrickfischerksa.github.io/leben-lesen-abstimmung/ . Es gibt keine Weiterleitung über einen externen QR-Dienst.
+
+Der eingebettete Prüfbrowser hat die HTML-Vollbildanforderung abgewiesen; deshalb konnte der tatsächliche Vollbildbetrieb hier nicht bestätigt werden. Scrollen, Desktop-/Handylayout, Grossansicht und Ansichtswechsel wurden im Browser geprüft. Der Vollbildpfad richtet sich in unterstützenden Browsern auf das gesamte Dokument statt nur auf das Podium, damit die QR-Leiste zum Vollbildinhalt gehört.
