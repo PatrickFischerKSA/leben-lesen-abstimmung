@@ -1,5 +1,16 @@
 # Technische Absicherung – 12. Dezember 2026
 
+## Projekte einzeln freigeben
+
+1. `?admin` öffnen und anmelden.
+2. Unter **Aktuelles Werk** genau ein Projekt wählen.
+3. Die gewünschten Zugänge **Publikum** und **Jury** einschalten und **Freigabe speichern** anklicken.
+4. Nach der nächsten Präsentation das nächste Werk wählen und erneut **Freigabe speichern** anklicken. Die vorherige Freigabe endet dabei automatisch; alle bisherigen Stimmen bleiben erhalten.
+5. Für eine Unterbrechung **Pause – kein Werk freigegeben** wählen und speichern. Für das Finale zusätzlich Publikum und Jury schliessen.
+
+Publikum und Jury sehen nur das aktuell freigegebene Werk. Die Ansicht aktualisiert sich automatisch. Alte Formulare und direkte Anfragen können keine neue Stimme für ein gesperrtes Werk speichern. Beim erstmaligen Einsatz der Einzelprojekt-Freigabe ist kein Werk ausgewählt; die Leitung muss die erste Freigabe bewusst speichern.
+
+
 ## Verhalten bei Störungen
 
 - Jede Anfrage endet nach spätestens 8 Sekunden pro Versuch. Statusabfragen und Stimmen erhalten höchstens drei Versuche mit zufälligem, zunehmendem Abstand und Beachtung von `Retry-After`. Dauerhafte Fehler (z. B. geschlossen oder ungültiger Zugang) werden nicht wiederholt.

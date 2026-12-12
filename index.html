@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#17233f">
   <title>LEBEN LESEN · Abstimmung</title>
   <meta name="description" content="Publikums- und Juryabstimmung für das FMS-Kreativprojekt LEBEN LESEN.">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=20261212-round2">
 </head>
 <body>
   <header class="topbar"><a href="./">FMS<span>/</span>LEBEN</a><nav><button data-view="vote">Abstimmen</button><button data-view="podium">Podium</button><button data-view="jury">Jury</button><button data-view="admin">Leitung</button></nav></header>
@@ -19,10 +19,10 @@
     <section id="notice" role="status" aria-live="polite" class="notice" hidden></section>
 
     <section id="vote-view" class="panel view">
-      <div class="panel-head"><div><p class="eyebrow" id="vote-role">Publikumsstimme</p><h2>Ein Werk auswählen.</h2></div><p id="vote-help">Du kannst deine Wertung bis zum Schliessen der Abstimmung erneut öffnen und verändern. Pro Gerät und Werk zählt genau eine Stimme.</p></div>
+      <div class="panel-head"><div><p class="eyebrow" id="vote-role">Publikumsstimme</p><h2>Aktuelles Werk bewerten.</h2></div><p id="vote-help">Du kannst deine Wertung bis zum Schliessen der Abstimmung erneut öffnen und verändern. Die Leitung gibt ein Werk nach dem anderen frei. Pro Gerät und Werk zählt genau eine Stimme.</p></div>
       <div id="team-picker" class="team-picker" aria-label="Team auswählen"></div>
       <form id="vote-form" hidden>
-        <div class="selected-work"><button type="button" id="back-to-teams">Andere Arbeit wählen</button><span id="selected-number"></span><h3 id="selected-title"></h3></div>
+        <div class="selected-work"><button type="button" id="back-to-teams">Zur Übersicht</button><span id="selected-number"></span><h3 id="selected-title"></h3></div>
         <div id="criteria" class="criteria"></div>
         <section class="rating-scale" aria-labelledby="rating-scale-title">
           <h3 id="rating-scale-title">Bewertungsskala</h3>
@@ -37,7 +37,7 @@
         </section>
         <div class="submit-row"><p>Bitte beantworte alle vier Fragen. Deine Einzelwertungen bleiben anonym.</p><button type="submit">Wertung speichern</button></div>
       </form>
-      <div id="vote-success" class="success" hidden><span>Gespeichert</span><h3>Danke für deine Stimme.</h3><p>Du kannst jetzt die nächste Arbeit bewerten oder deine Wertung nochmals öffnen.</p><button type="button" id="next-team">Nächstes Werk wählen</button></div>
+      <div id="vote-success" class="success" hidden><span>Gespeichert</span><h3>Danke für deine Stimme.</h3><p>Warte auf die Freigabe des nächsten Werks durch die Leitung.</p><button type="button" id="next-team">Zur aktuellen Freigabe</button></div>
     </section>
 
     <section id="jury-view" class="panel view" hidden>
@@ -48,11 +48,12 @@
       <div id="admin-login-card" class="login-card"><p class="eyebrow">Lehrpersonenbereich</p><h2>Regie</h2><p>Hier wird die Abstimmung geöffnet, geschlossen und kontrolliert. Zwischenresultate bleiben für das Publikum unsichtbar.</p><form id="admin-login"><label>Passwort<input name="password" type="password" required autocomplete="current-password"></label><button>Regie öffnen</button></form></div>
       <div id="admin-dashboard" hidden>
         <div class="control-head"><div><p class="eyebrow">Live-Steuerung</p><h2>Abstimmungsregie</h2></div><button id="refresh-results" class="secondary">Aktualisieren</button></div>
+        <div class="round-control"><label for="active-team">Aktuelles Werk</label><select id="active-team"><option value="">Pause – kein Werk freigegeben</option></select><p>Nur dieses Werk kann bewertet werden. Wähle nach jeder Präsentation das passende Werk und speichere die Freigabe. Mit «Pause» sperrst du alle Werke; bisherige Stimmen bleiben erhalten.</p></div>
         <div class="switches">
           <label><input id="audience-open" type="checkbox"><span><b>Publikum</b><small>Abstimmung geöffnet</small></span></label>
           <label><input id="jury-open" type="checkbox"><span><b>Jury</b><small>Abstimmung geöffnet</small></span></label>
         </div>
-        <div class="admin-actions"><button id="save-settings">Status speichern</button><button id="export-csv" class="secondary">CSV exportieren</button></div>
+        <div class="admin-actions"><button id="save-settings">Freigabe speichern</button><button id="export-csv" class="secondary">CSV exportieren</button></div>
         <div class="podium-controls"><div><p class="eyebrow">Schlusspodium steuern</p><h3>Die Auszeichnungen als Präsentation enthüllen.</h3><p>Das Podium wird nur gezeigt, wenn Publikum und Jury geschlossen sind. Die öffentliche Ansicht folgt diesen Folien.</p></div><div><button data-podium-step="0">Präsentation verbergen</button><button data-podium-step="1">3. Platz</button><button data-podium-step="2">2. Platz</button><button data-podium-step="3">1. Platz</button><button data-podium-step="4">Ganzes Podium</button><button id="export-presentation" class="secondary">Präsentation exportieren</button></div></div>
         <aside class="tie-rule"><p class="eyebrow">Ex aequo</p><h3>Maximal drei Teams bleiben auf dem Podium.</h3><p>Bei gleichem Gesamtwert auf zwei Dezimalstellen entscheidet zuerst <b>Kreativität und Originalität</b>, danach <b>Wirkung auf das Publikum</b>, danach die <b>Jury-Gesamtwertung</b>. Sind auch diese Werte identisch, entscheidet ein dokumentierter Losentscheid der Leitung.</p></aside>
         <div id="results" class="results"></div>
@@ -73,6 +74,6 @@
     </section>
   </main>
   <footer><span>LEBEN LESEN · FMS Kreativprojekt</span><a href="https://leben-lesen-fms.patrickoliverfischer.chatgpt.site/#abstimmung">Kriterien und Projektseite</a></footer>
-  <script src="app.js?v=20261212" defer></script>
+  <script src="app.js?v=20261212-round2" defer></script>
 </body>
 </html>
