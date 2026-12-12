@@ -1,14 +1,16 @@
 # Technische Absicherung – 12. Dezember 2026
 
-## Projekte einzeln freigeben
+## Projekte einzeln für 90 Sekunden freigeben
 
 1. `?admin` öffnen und anmelden.
-2. Unter **Aktuelles Werk** genau ein Projekt wählen.
-3. Die gewünschten Zugänge **Publikum** und **Jury** einschalten und **Freigabe speichern** anklicken.
-4. Nach der nächsten Präsentation das nächste Werk wählen und erneut **Freigabe speichern** anklicken. Die vorherige Freigabe endet dabei automatisch; alle bisherigen Stimmen bleiben erhalten.
-5. Für eine Unterbrechung **Pause – kein Werk freigegeben** wählen und speichern. Für das Finale zusätzlich Publikum und Jury schliessen.
+2. Unter **Aktuelles Werk** genau ein Projekt wählen und **Publikum** sowie **Jury** für die Runde aktivieren.
+3. **90 Sekunden starten** anklicken. Erst die bestätigte Runde startet die gemeinsame Abstimmungsfrist. **Auswahl speichern** bereitet nur Einstellungen vor.
+4. Der Countdown läuft in der Regie und bei Publikum/Jury. Neuladen, spätes Einsteigen oder ein geschlossener Regie-Tab setzen ihn nicht zurück.
+5. Nach 90 Sekunden sperrt der Server neue Stimmen. Möglichst vor 00:15 speichern und die Bestätigung abwarten; eine erst nach Ablauf eingegangene Übertragung kann nicht mehr zählen.
+6. **Runde schliessen** kann jederzeit vorzeitig beenden und räumt nach Ablauf die Runde auf. Publikum und Jury werden dabei ausgeschaltet. Bisherige Stimmen bleiben erhalten.
+7. Das nächste Werk wählen, die gewünschten Häkchen setzen und eine neue **90-Sekunden-Runde** starten. Während eine Runde läuft, sind Werkwechsel und ein zweiter Start gesperrt.
 
-Publikum und Jury sehen nur das aktuell freigegebene Werk. Die Ansicht aktualisiert sich automatisch. Alte Formulare und direkte Anfragen können keine neue Stimme für ein gesperrtes Werk speichern. Beim erstmaligen Einsatz der Einzelprojekt-Freigabe ist kein Werk ausgewählt; die Leitung muss die erste Freigabe bewusst speichern.
+Jede Runde hat eine eindeutige Kennung und eine serverseitige Endzeit. Alte Stimmenübertragungen und ein verspätetes Schliessen können eine spätere Runde nicht beeinflussen. Derselbe noch unbestätigte Startvorgang verlängert die Frist bei Wiederholung nicht. Ein bewusster neuer Start nach dem Ende eröffnet dagegen eine neue volle 90-Sekunden-Runde für das ausgewählte Werk.
 
 
 ## Verhalten bei Störungen
@@ -60,3 +62,7 @@ Backend-Version 34 (Quellcode `f78262f57eb087796ed5d90c937c451e7c1652ec`) wurde 
 Der QR-Code ist auf grossen Bildschirmen in einer festen Seitenleiste sichtbar, auf Handys in einer festen unteren Leiste. Er bleibt beim Scrollen und beim Wechsel zwischen Abstimmung, Jury, Regie und Podium sichtbar. Vollbild wird für die gesamte Seite geöffnet, damit der QR-Code erhalten bleibt. «QR-Code gross anzeigen» öffnet eine grosse Scanansicht; «Zur Abstimmung» führt ohne Neuladen zum aktuellen Bewertungszugang zurück. Der QR-Code wurde lokal dekodiert und verweist direkt auf https://patrickfischerksa.github.io/leben-lesen-abstimmung/ . Es gibt keine Weiterleitung über einen externen QR-Dienst.
 
 Der eingebettete Prüfbrowser hat die HTML-Vollbildanforderung abgewiesen; deshalb konnte der tatsächliche Vollbildbetrieb hier nicht bestätigt werden. Scrollen, Desktop-/Handylayout, Grossansicht und Ansichtswechsel wurden im Browser geprüft. Der Vollbildpfad richtet sich in unterstützenden Browsern auf das gesamte Dokument statt nur auf das Podium, damit die QR-Leiste zum Vollbildinhalt gehört.
+
+## Timer-Prüfung
+
+Die Prüfungen umfassen einen realen 90-Sekunden-Durchlauf in workerd mit isolierter D1, ohne Regie-Callbacks während der Laufzeit. Nach Ablauf sind neue Stimmen gesperrt; bereits gespeicherte Juryquittungen bleiben bestätigbar. Zusätzlich geprüft: manuelles Schliessen, doppelte Starts ohne Verlängerung, fremde oder alte Rundenkennungen, veraltete Schliessanfragen, Neuladen im Browser, sofortige Rücksetzung der Regie auf Pause sowie Countdown und QR-Code auf schmalen Displays. Produktionsdaten wurden nicht für Testabstimmungen verwendet.

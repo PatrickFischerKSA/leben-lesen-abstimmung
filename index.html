@@ -6,12 +6,12 @@
   <meta name="theme-color" content="#17233f">
   <title>LEBEN LESEN · Abstimmung</title>
   <meta name="description" content="Publikums- und Juryabstimmung für das FMS-Kreativprojekt LEBEN LESEN.">
-  <link rel="stylesheet" href="style.css?v=20261212-qr7">
+  <link rel="stylesheet" href="style.css?v=20261212-timer1">
 </head>
 <body>
   <header class="topbar"><a href="./">FMS<span>/</span>LEBEN</a><nav><button data-view="vote">Abstimmen</button><button data-view="podium">Podium</button><button data-view="jury">Jury</button><button data-view="admin">Leitung</button></nav></header>
   <aside class="qr-rail" aria-label="Dauerhafter Zugang zur Abstimmung">
-    <div class="qr-rail-copy"><strong>Wieder einsteigen</strong><p>Rausgeflogen? Scanne diesen Code erneut.</p></div>
+    <div class="qr-rail-copy"><strong>Wieder einsteigen</strong><div class="round-clock" id="round-clock"><span id="round-timer-label">Keine Abstimmungsrunde</span><b id="round-time" role="timer" aria-label="Verbleibende Abstimmungszeit">–</b></div><p>Rausgeflogen? Scanne diesen Code erneut.</p></div>
     <a class="qr-link" href="./" aria-label="Abstimmung erneut öffnen"><img src="qr.svg" alt="QR-Code: LEBEN LESEN Abstimmung öffnen" width="640" height="640"></a>
     <div class="qr-rail-actions"><button id="qr-enlarge" type="button">QR-Code gross anzeigen</button><button id="return-to-vote" type="button">Zur Abstimmung</button></div>
   </aside>
@@ -54,12 +54,13 @@
       <div id="admin-login-card" class="login-card"><p class="eyebrow">Lehrpersonenbereich</p><h2>Regie</h2><p>Hier wird die Abstimmung geöffnet, geschlossen und kontrolliert. Zwischenresultate bleiben für das Publikum unsichtbar.</p><form id="admin-login"><label>Passwort<input name="password" type="password" required autocomplete="current-password"></label><button>Regie öffnen</button></form></div>
       <div id="admin-dashboard" hidden>
         <div class="control-head"><div><p class="eyebrow">Live-Steuerung</p><h2>Abstimmungsregie</h2></div><button id="refresh-results" class="secondary">Aktualisieren</button></div>
-        <div class="round-control"><label for="active-team">Aktuelles Werk</label><select id="active-team"><option value="">Pause – kein Werk freigegeben</option></select><p>Nur dieses Werk kann bewertet werden. Wähle nach jeder Präsentation das passende Werk und speichere die Freigabe. Mit «Pause» sperrst du alle Werke; bisherige Stimmen bleiben erhalten.</p></div>
+        <div class="round-control"><label for="active-team">Aktuelles Werk</label><select id="active-team"><option value="">Pause – kein Werk freigegeben</option></select><p>Wähle nach jeder Präsentation genau ein Werk und die Zugänge. Starte dann die 90-Sekunden-Runde. Nach Ablauf sind neue Stimmen automatisch gesperrt. «Runde schliessen» beendet die Runde auch vorzeitig.</p></div>
         <div class="switches">
-          <label><input id="audience-open" type="checkbox"><span><b>Publikum</b><small>Abstimmung geöffnet</small></span></label>
-          <label><input id="jury-open" type="checkbox"><span><b>Jury</b><small>Abstimmung geöffnet</small></span></label>
+          <label><input id="audience-open" type="checkbox"><span><b>Publikum</b><small>Für die Runde aktivieren</small></span></label>
+          <label><input id="jury-open" type="checkbox"><span><b>Jury</b><small>Für die Runde aktivieren</small></span></label>
         </div>
-        <div class="admin-actions"><button id="save-settings">Freigabe speichern</button><button id="export-csv" class="secondary">CSV exportieren</button></div>
+        <div class="round-timer-card"><div><span>Abstimmungszeit</span><strong id="admin-round-time" role="timer">01:30</strong><p id="admin-timer-state">Werk und Zugänge wählen, dann 90 Sekunden starten.</p></div><div class="round-timer-actions"><button id="start-round" type="button">90 Sekunden starten</button><button id="close-round" type="button">Runde schliessen</button></div></div>
+        <div class="admin-actions"><button id="save-settings">Auswahl speichern</button><button id="export-csv" class="secondary">CSV exportieren</button></div>
         <div class="podium-controls"><div><p class="eyebrow">Schlusspodium steuern</p><h3>Die Auszeichnungen als Präsentation enthüllen.</h3><p>Das Podium wird nur gezeigt, wenn Publikum und Jury geschlossen sind. Die öffentliche Ansicht folgt diesen Folien.</p></div><div><button data-podium-step="0">Präsentation verbergen</button><button data-podium-step="1">3. Platz</button><button data-podium-step="2">2. Platz</button><button data-podium-step="3">1. Platz</button><button data-podium-step="4">Ganzes Podium</button><button id="export-presentation" class="secondary">Präsentation exportieren</button></div></div>
         <aside class="tie-rule"><p class="eyebrow">Ex aequo</p><h3>Maximal drei Teams bleiben auf dem Podium.</h3><p>Bei gleichem Gesamtwert auf zwei Dezimalstellen entscheidet zuerst <b>Kreativität und Originalität</b>, danach <b>Wirkung auf das Publikum</b>, danach die <b>Jury-Gesamtwertung</b>. Sind auch diese Werte identisch, entscheidet ein dokumentierter Losentscheid der Leitung.</p></aside>
         <div id="results" class="results"></div>
@@ -80,6 +81,6 @@
     </section>
   </main>
   <footer><span>LEBEN LESEN · FMS Kreativprojekt</span><a href="https://leben-lesen-fms.patrickoliverfischer.chatgpt.site/#abstimmung">Kriterien und Projektseite</a></footer>
-  <script src="app.js?v=20261212-qr7" defer></script>
+  <script src="app.js?v=20261212-timer1" defer></script>
 </body>
 </html>

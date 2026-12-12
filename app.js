@@ -37,15 +37,56 @@ async function api(path, options={}){
   }
 }
 
+let roundClock={serverNow:0,at:0}, roundPhase="", pendingStart=null, lastStateServerNow=0;
+function syncRoundClock(data){if(Number.isFinite(data?.serverNow))roundClock={serverNow:data.serverNow,at:performance.now()};}
+function serverTime(){return roundClock.serverNow?roundClock.serverNow+(performance.now()-roundClock.at):Date.now();}
+function roundRemaining(data){return Math.max(0,Number(data?.roundEndsAt||0)-serverTime());}
+function formatRoundTime(ms){const seconds=Math.max(0,Math.ceil(ms/1000));return `${String(Math.floor(seconds/60)).padStart(2,"0")}:${String(seconds%60).padStart(2,"0")}`;}
+function updateRoundTimer(){
+  const remaining=roundRemaining(state), running=remaining>0, expired=!!state?.roundEndsAt&&!running;
+  $("round-time").textContent=state?.roundEndsAt?formatRoundTime(remaining):"–";
+  $("round-timer-label").textContent=running?`Team ${state.activeTeam} · Restzeit`:expired?"Zeit abgelaufen":state?.activeTeam?"Noch nicht gestartet":"Keine Abstimmungsrunde";
+  $("round-clock").classList.toggle("ending",running&&remaining<=15000);
+  $("round-clock").classList.toggle("expired",expired);
+  const phase=`${state?.roundId}:${running}`;
+  if(phase!==roundPhase){roundPhase=phase;renderTeams();updateStatus();}
+  const settings=adminData?.settings, adminRunning=roundRemaining(settings)>0;
+  $("admin-round-time").textContent=settings?.roundEndsAt?formatRoundTime(roundRemaining(settings)):"01:30";
+  $("admin-timer-state").textContent=adminRunning?`Team ${settings.activeTeam} läuft. Die Runde endet automatisch.`:settings?.roundEndsAt?"Zeit abgelaufen. Stimmen sind gesperrt. Runde schliessen, dann das nächste Werk wählen.":"Werk und Zugänge wählen, dann 90 Sekunden starten.";
+  $("start-round").disabled=adminBusy||adminRunning||!adminData||!$("active-team").value||(!$("audience-open").checked&&!$("jury-open").checked);
+  $("close-round").disabled=adminBusy||!adminData;
+  for(const id of ["active-team","audience-open","jury-open","save-settings"])$(id).disabled=adminBusy||adminRunning;
+}
+function applyRoundReceipt(result, choices){
+  syncRoundClock(result);lastStateServerNow=Number(result.serverNow||0);state={...(state||{}),teams:state?.teams||Object.fromEntries((adminData?.results||[]).map(row=>[row.team,row.title])),...choices,roundId:result.roundId||choices.roundId||"",roundEndsAt:Number(result.roundEndsAt||0)};
+  if(adminData)adminData.settings={...adminData.settings,...choices,roundId:state.roundId,roundEndsAt:state.roundEndsAt};
+  stateFresh=true;settingsDirty=false;$("active-team").value=choices.activeTeam||"";$("audience-open").checked=!!choices.audienceOpen;$("jury-open").checked=!!choices.juryOpen;renderTeams();updateStatus();updateRoundTimer();
+}
+async function startRound(){return adminMutation(async()=>{
+  const choices={activeTeam:$("active-team").value,audienceOpen:$("audience-open").checked,juryOpen:$("jury-open").checked};
+  const key=JSON.stringify(choices);if(!pendingStart||pendingStart.key!==key)pendingStart={key,operationId:crypto.randomUUID()};
+  try{const result=await api("/voting-admin",{method:"POST",headers:{authorization:`Bearer ${adminToken}`},body:JSON.stringify({...choices,roundAction:"start",operationId:pendingStart.operationId})});
+    if(result.ok!==true||!result.roundId||!Number.isFinite(result.roundEndsAt))throw new Error("Rundenstart wurde nicht bestätigt.");
+    applyRoundReceipt(result,choices);pendingStart=null;
+    message(result.roundEndsAt>serverTime()?`Team ${choices.activeTeam}: 90-Sekunden-Runde gestartet.`:"Dieser Rundenstart war bereits verarbeitet. Die Runde ist beendet.");
+  }catch(e){message(`${e.message} Start nicht bestätigt: Regie aktualisieren; keine neue Runde ansagen.`,true)}
+})}
+async function closeRound(){return adminMutation(async()=>{
+  const expectedRoundId=String(adminData?.settings?.roundId||"");
+  try{const result=await api("/voting-admin",{method:"POST",headers:{authorization:`Bearer ${adminToken}`},body:JSON.stringify({roundAction:"close",expectedRoundId})});
+    if(result.ok!==true)throw new Error("Schliessen wurde nicht bestätigt.");
+    applyRoundReceipt(result,{activeTeam:"",audienceOpen:false,juryOpen:false,roundId:expectedRoundId});pendingStart=null;message("Runde geschlossen. Publikum und Jury sind gesperrt.");
+  }catch(e){message(`${e.message} Schliessen nicht bestätigt: Regie aktualisieren.`,true)}
+})}
 let noticeTimer;
 function message(text,error=false){clearTimeout(noticeTimer);const el=$("notice");el.textContent=text;el.hidden=!text;el.style.background=error?"#ff735d":"#38a996";if(text&&!error)noticeTimer=setTimeout(()=>el.hidden=true,6000)}
-async function loadState(){try{const next=await api("/voting-state");if(!next.teams||typeof next.audienceOpen!=="boolean"||typeof next.juryOpen!=="boolean")throw new Error("Ungültiger Status");state=next;local.setItem("ll_public_teams",JSON.stringify(next.teams));stateFresh=true;renderTeams();updateStatus();}catch(e){stateFresh=false;if(!state){try{const teams=JSON.parse(local.getItem("ll_public_teams")||"null");if(teams&&Object.values(teams).every(title=>typeof title==="string")){state={teams};renderTeams()}}catch{}}updateStatus();}}
-function updateStatus(){const open=mode==="jury"?state?.juryOpen:state?.audienceOpen;const el=$("event-status");el.textContent=stateFresh===null?"Status wird geladen":!stateFresh?"Verbindung unterbrochen – Auswahl bleibt erhalten":!state?.activeTeam?"Pause – kein Werk freigegeben":open?`Bewertung Team ${state.activeTeam} geöffnet`:"Abstimmung geschlossen";el.classList.toggle("open",stateFresh&&!!open&&!!state?.activeTeam)}
-function canVoteTeam(team){return !!state && state.activeTeam===team && (mode==="jury"?state.juryOpen:state.audienceOpen);}
+async function loadState(){const generation=adminGeneration;try{const next=await api("/voting-state");if(!next.teams||typeof next.audienceOpen!=="boolean"||typeof next.juryOpen!=="boolean")throw new Error("Ungültiger Status");if(generation!==adminGeneration||Number(next.serverNow||0)<lastStateServerNow)return;lastStateServerNow=Number(next.serverNow||0);syncRoundClock(next);state=next;local.setItem("ll_public_teams",JSON.stringify(next.teams));stateFresh=true;renderTeams();updateStatus();updateRoundTimer();}catch(e){stateFresh=false;if(!state){try{const teams=JSON.parse(local.getItem("ll_public_teams")||"null");if(teams&&Object.values(teams).every(title=>typeof title==="string")){state={teams};renderTeams()}}catch{}}updateStatus();}}
+function updateStatus(){const open=mode==="jury"?state?.juryOpen:state?.audienceOpen;const el=$("event-status");el.textContent=stateFresh===null?"Status wird geladen":!stateFresh?"Verbindung unterbrochen – Auswahl bleibt erhalten":!state?.activeTeam?"Pause – kein Werk freigegeben":state.roundEndsAt&&roundRemaining(state)===0?"Zeit abgelaufen – Bewertung geschlossen":!state.roundEndsAt?"Werk vorbereitet – Timer noch nicht gestartet":open?`Bewertung Team ${state.activeTeam} geöffnet`:"Abstimmung geschlossen";el.classList.toggle("open",stateFresh&&!!open&&!!state?.activeTeam&&roundRemaining(state)>0)}
+function canVoteTeam(team){return roundRemaining(state)>0 && !!state && state.activeTeam===team && (mode==="jury"?state.juryOpen:state.audienceOpen);}
 function renderTeams(){
   if(!state)return;
   if(selectedTeam&&!canVoteTeam(selectedTeam)&&!voteBusy){saveDraft();selectedTeam=null;$("vote-form").hidden=true;$("vote-success").hidden=true;$("team-picker").hidden=false;}
-  const done=new Set(completed()), signature=JSON.stringify([mode,state.teams,state.activeTeam,state.audienceOpen,state.juryOpen,[...done]]);
+  const done=new Set(completed()), signature=JSON.stringify([mode,state.teams,state.activeTeam,state.audienceOpen,state.juryOpen,roundRemaining(state)>0,[...done]]);
   if(teamSignature===signature)return;teamSignature=signature;
   const number=state.activeTeam, title=state.teams[number];
   if(!title||!canVoteTeam(number)){$("team-picker").innerHTML='<p class="round-wait" role="status">Zurzeit ist kein Werk zur Bewertung freigegeben. Warte auf die Freigabe durch die Leitung. Diese Ansicht aktualisiert sich automatisch.</p>';return;}
@@ -61,7 +102,7 @@ async function submitVote(event){
   event.preventDefault();if(voteBusy||!selectedTeam)return;
   if(!canVoteTeam(selectedTeam))return message("Dieses Werk ist aktuell nicht freigegeben. Bitte auf die Leitung warten.",true);
   const team=selectedTeam, role=mode, button=event.submitter||event.currentTarget.querySelector('[type="submit"]');
-  const form=new FormData(event.currentTarget), payload={team,deviceId,...Object.fromEntries(criteria.map(([key])=>[key,Number(form.get(key))]))};
+  const form=new FormData(event.currentTarget), payload={team,deviceId,roundId:state.roundId,...Object.fromEntries(criteria.map(([key])=>[key,Number(form.get(key))]))};
   if(criteria.some(([key])=>!Number.isInteger(payload[key])||payload[key]<1||payload[key]>5))return message("Bitte alle vier Kriterien bewerten.",true);
   saveDraft();voteBusy=true;document.querySelectorAll("#criteria fieldset").forEach(el=>el.disabled=true);button.disabled=true;button.textContent="Wird sicher gespeichert …";
   try{
@@ -73,16 +114,16 @@ async function submitVote(event){
 
 function showView(view){if(voteBusy)return;saveDraft();selectedTeam=null;activeView=view;document.querySelectorAll(".view").forEach(el=>el.hidden=true);document.querySelectorAll("[data-view]").forEach(el=>el.classList.toggle("active",el.dataset.view===view));if(view==="vote"){mode="audience";$("vote-role").textContent="Publikumsstimme";$("vote-help").textContent="Du kannst deine Wertung bis zum Schliessen der Abstimmung erneut öffnen und verändern. Die Leitung gibt ein Werk nach dem anderen frei. Pro Gerät und Werk zählt genau eine Stimme.";$("vote-view").hidden=false;backToTeams();updateStatus()}if(view==="podium"){$("podium-view").hidden=false;loadPodium()}if(view==="jury"){mode="jury";if(juryToken){$("vote-role").textContent="Anonyme Jurystimme";$("vote-help").textContent="Deine Wertung wird sofort in die Gesamtsumme eingerechnet und nicht als Einzelstimme gespeichert. Nach dem Absenden ist sie endgültig.";$("vote-view").hidden=false;backToTeams();updateStatus()}else $("jury-view").hidden=false}if(view==="admin"){$("admin-view").hidden=false;if(adminToken)loadAdmin();}}
 async function login(event,role){event.preventDefault();const form=new FormData(event.currentTarget);try{const result=await api("/voting-login",{method:"POST",body:JSON.stringify({role,name:form.get("name"),password:form.get("password")})});if(typeof result.token!=="string"||!result.token)throw new Error("Anmeldung wurde nicht bestätigt.");if(role==="jury"){juryToken=result.token;session.setItem("ll_jury_token",juryToken);showView("jury")}else{adminToken=result.token;session.setItem("ll_admin_token",adminToken);loadAdmin()}}catch(e){message(e.message,true)}}
-async function loadAdmin(force=false){if(adminBusy&&!force)return;const generation=adminGeneration;try{const next=await api("/voting-admin",{headers:{authorization:`Bearer ${adminToken}`}});if(generation!==adminGeneration)return;if(!next.settings||!Array.isArray(next.results))throw new Error("Ungültige Regieantwort.");adminData=next;$("admin-login-card").hidden=true;$("admin-dashboard").hidden=false;if(!settingsDirty){$("audience-open").checked=adminData.settings.audienceOpen;$("jury-open").checked=adminData.settings.juryOpen;$("active-team").innerHTML='<option value="">Pause – kein Werk freigegeben</option>'+adminData.results.slice().sort((a,b)=>a.team.localeCompare(b.team)).map(row=>`<option value="${escapeHtml(row.team)}">${escapeHtml(row.title)}</option>`).join("");$("active-team").value=adminData.settings.activeTeam||"";}document.querySelectorAll("[data-podium-step]").forEach(button=>button.classList.toggle("active",Number(button.dataset.podiumStep)===adminData.settings.podiumStep));renderResults();}catch(e){if(generation!==adminGeneration)return;if(![401,403].includes(e.status)){message("Regieverbindung unterbrochen. Anmeldung und letzte Ergebnisse bleiben erhalten.",true);return}adminToken="";session.removeItem("ll_admin_token");$("admin-login-card").hidden=false;$("admin-dashboard").hidden=true;message(e.message,true)}}
+async function loadAdmin(force=false){if(adminBusy&&!force)return;const generation=adminGeneration;try{const next=await api("/voting-admin",{headers:{authorization:`Bearer ${adminToken}`}});if(generation!==adminGeneration)return;if(!next.settings||!Array.isArray(next.results))throw new Error("Ungültige Regieantwort.");syncRoundClock(next.settings);adminData=next;$("admin-login-card").hidden=true;$("admin-dashboard").hidden=false;if(!settingsDirty){$("audience-open").checked=adminData.settings.audienceOpen;$("jury-open").checked=adminData.settings.juryOpen;$("active-team").innerHTML='<option value="">Pause – kein Werk freigegeben</option>'+adminData.results.slice().sort((a,b)=>a.team.localeCompare(b.team)).map(row=>`<option value="${escapeHtml(row.team)}">${escapeHtml(row.title)}</option>`).join("");$("active-team").value=adminData.settings.activeTeam||"";}document.querySelectorAll("[data-podium-step]").forEach(button=>button.classList.toggle("active",Number(button.dataset.podiumStep)===adminData.settings.podiumStep));renderResults();updateRoundTimer();}catch(e){if(generation!==adminGeneration)return;if(![401,403].includes(e.status)){message("Regieverbindung unterbrochen. Anmeldung und letzte Ergebnisse bleiben erhalten.",true);return}adminToken="";session.removeItem("ll_admin_token");$("admin-login-card").hidden=false;$("admin-dashboard").hidden=true;message(e.message,true)}}
 function renderResults(){const rows=[...adminData.results].sort((a,b)=>(b.final??-1)-(a.final??-1));$("results").innerHTML=`<table><thead><tr><th>Team</th><th>Publikum</th><th>Stimmen</th><th>Jury</th><th>Wertungen</th><th>50/50</th></tr></thead><tbody>${rows.map(r=>`<tr><td><b>${escapeHtml(r.title)}</b></td><td>${r.audience?Number(r.audience.total).toFixed(2):"–"}</td><td>${r.audience?.voters??0}</td><td>${r.jury?Number(r.jury.total).toFixed(2):"–"}</td><td>${r.jury?.voters??0}</td><td>${r.final==null?"–":Number(r.final).toFixed(2)}</td></tr>`).join("")}</tbody></table>`}
 async function adminMutation(action){
   if(adminBusy)return;
   adminBusy=true;adminGeneration++;
   const controls=[...document.querySelectorAll("#admin-dashboard button, #admin-dashboard input, #admin-dashboard select")];
   controls.forEach(el=>el.disabled=true);
-  try{return await action()}finally{adminBusy=false;controls.forEach(el=>el.disabled=false)}
+  try{return await action()}finally{adminBusy=false;controls.forEach(el=>el.disabled=false);updateRoundTimer()}
 }
-async function saveSettings(){return adminMutation(async()=>{try{await api("/voting-admin",{method:"POST",headers:{authorization:`Bearer ${adminToken}`},body:JSON.stringify({activeTeam:$("active-team").value,audienceOpen:$("audience-open").checked,juryOpen:$("jury-open").checked})});settingsDirty=false;message("Projektfreigabe und Abstimmungsstatus gespeichert.");await loadState();await loadAdmin(true)}catch(e){message(e.message,true)}})}
+async function saveSettings(){return adminMutation(async()=>{try{await api("/voting-admin",{method:"POST",headers:{authorization:`Bearer ${adminToken}`},body:JSON.stringify({activeTeam:$("active-team").value,audienceOpen:$("audience-open").checked,juryOpen:$("jury-open").checked})});settingsDirty=false;message("Auswahl gespeichert. Die Bewertung beginnt erst mit «90 Sekunden starten».");await loadState();await loadAdmin(true)}catch(e){message(e.message,true)}})}
 async function setPodium(step){return adminMutation(async()=>{if(step>0&&($("audience-open").checked||$("jury-open").checked)){message("Bitte Publikum und Jury zuerst schliessen und den Status speichern.",true);return}try{await api("/voting-admin",{method:"POST",headers:{authorization:`Bearer ${adminToken}`},body:JSON.stringify({podiumStep:step,resultsVisible:step>0})});message(step===0?"Präsentation verborgen.":step===4?"Das ganze Podium ist freigegeben.":`${step===1?"3.":step===2?"2.":"1."} Platz freigegeben.`);await loadAdmin(true)}catch(e){message(e.message,true)}})}
 const cleanTitle = title => escapeHtml(title.replace(/^\d{2} · /,""));
 function winnerSlide(winner, place){return `<article class="deck-slide place-${place}"><p class="eyebrow">LEBEN LESEN · ${place}. Platz</p><div class="place-number">${place}</div><h2>${cleanTitle(winner.title)}</h2><p class="team-line">Team ${winner.team}</p><strong>${Number(winner.final).toFixed(2)} <small>/ 20 Punkte</small></strong></article>`}
@@ -105,10 +146,12 @@ $("qr-enlarge").onclick=()=>$("qr-dialog").showModal();
 $("return-to-vote").onclick=()=>{if(voteBusy)return;showView(mode==="jury"&&juryToken?"jury":"vote");$("vote-view").scrollIntoView({block:"start",behavior:"smooth"})};
 document.addEventListener("keydown",event=>{if($("podium-view").hidden)return;if(event.key==="ArrowLeft")movePodium(-1);if(event.key==="ArrowRight"||event.key===" ")movePodium(1)});
 const initialState=loadState();const query=new URLSearchParams(location.search);showView(query.has("admin")?"admin":query.has("jury")?"jury":query.has("podium")?"podium":"vote");
+$("start-round").onclick=startRound;$("close-round").onclick=closeRound;
+setInterval(updateRoundTimer,250);
 $("vote-form").addEventListener("change",saveDraft);
 for(const id of ["audience-open","jury-open","active-team"])$(id).addEventListener("change",()=>settingsDirty=true);
 let polling=false;
-async function poll(){if(polling||document.hidden)return;polling=true;try{await loadState();if(activeView==="podium")await loadPodium();if(activeView==="admin"&&adminToken)await loadAdmin()}finally{polling=false}}
+async function poll(){if(polling||document.hidden||adminBusy)return;polling=true;try{await loadState();if(activeView==="podium")await loadPodium();if(activeView==="admin"&&adminToken)await loadAdmin()}finally{polling=false}}
 async function tick(){await poll();setTimeout(tick,5000+Math.random()*5000)}
 initialState.finally(()=>setTimeout(tick,5000+Math.random()*5000));
 window.addEventListener("online",poll);
