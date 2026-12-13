@@ -37,17 +37,27 @@ async function api(path, options={}){
     const controller=new AbortController(), timer=setTimeout(()=>controller.abort(),8000);
     let delay=0;
     try{
-      const response=await fetch(API+path,{...options,signal:controller.signal,cache:"no-store",headers:{"content-type":"application/json",...(options.headers||{})}});
+      const response=await fetch((typeof votingApiBase==="function"?votingApiBase():API)+path,{...options,signal:controller.signal,cache:"no-store",headers:{"content-type":"application/json",...(options.headers||{})}});
       let data;try{data=await response.json()}catch{throw new ApiError("Ungültige Serverantwort. Bitte erneut versuchen.",502)}
       if(response.ok){if(!data || typeof data!=="object" || data.error)throw new ApiError("Ungültige Serverantwort.",502);return data;}
       delay=Math.min(10000,Math.max(0,Number(response.headers.get("retry-after"))||0)*1000);
       throw new ApiError(data.error||"Anfrage fehlgeschlagen.",response.status);
     }catch(error){
+      if(typeof discoverStandby==="function")await discoverStandby();
       const transient=!error.status||[429,500,502,503,504].includes(error.status);
       if(!retryable||!transient||attempt===2)throw error.name==="AbortError"?new ApiError("Zeitüberschreitung. Deine Auswahl bleibt erhalten; bitte erneut speichern."):error;
     }finally{clearTimeout(timer)}
     await new Promise(resolve=>setTimeout(resolve,Math.max(delay,500*2**attempt)+Math.random()*500));
   }
+}
+
+function onVotingBackendChanged(){
+  saveDraft();adminGeneration++;adminReadSequence++;podiumReadSequence++;
+  adminData=null;podiumData=null;state=null;stateFresh=false;selectedTeam=null;lastStateServerNow=0;pendingStart=null;
+  guidedPending=null;guidedUncertain=true;session.removeItem('ll_flow_pending');invalidateTieDecision();concealPodium();
+  if(typeof liveCopySaved!=='undefined'){liveCopySaved=null;liveCopyLastSeen=0;}
+  renderGuidedFlow();setTimeout(()=>{loadState();if(adminToken)loadAdmin(true)},0);
+  message('Notfallserver hat übernommen. Tatsächlichen Stand neu laden, lokalen Ordner prüfen und bestehende Jury-Tabs beibehalten.',true);
 }
 
 let roundClock={serverNow:0,at:0}, roundPhase="", pendingStart=null, lastStateServerNow=0;

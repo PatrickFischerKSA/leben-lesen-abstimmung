@@ -2,13 +2,13 @@
 <html lang="de">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' https://leben-lesen-abstimmung-unabhaengig.patrickoliverfischer.chatgpt.site; worker-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' https://leben-lesen-abstimmung-unabhaengig.patrickoliverfischer.chatgpt.site https://leben-lesen-event-notfall.onrender.com; worker-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="referrer" content="no-referrer">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#17233f">
   <title>LEBEN LESEN · Abstimmung</title>
   <meta name="description" content="Publikums- und Juryabstimmung für das FMS-Kreativprojekt LEBEN LESEN.">
-  <link rel="stylesheet" href="style.css?v=20261213-independent3">
+  <link rel="stylesheet" href="style.css?v=20261213-provider1">
 </head>
 <body>
   <header class="topbar"><a href="./">FMS<span>/</span>LEBEN</a><nav><button data-view="vote">Abstimmen</button><button data-view="podium">Podium</button><button data-view="jury">Jury</button><button data-view="admin">Leitung</button></nav></header>
@@ -108,10 +108,11 @@
   </main>
   <footer><span>LEBEN LESEN · FMS Kreativprojekt</span><a href="https://leben-lesen-fms.patrickoliverfischer.chatgpt.site/#abstimmung">Kriterien und Projektseite</a></footer>
   <script src="vendor/pdf-lib-1.17.1.min.js" integrity="sha384-weMABwrltA6jWR8DDe9Jp5blk+tZQh7ugpCsF3JwSA53WZM9/14PjS5LAJNHNjAI" defer></script>
-  <script src="backup-files.js?v=20261213-independent3" defer></script>
-  <script src="app.js?v=20261213-independent3" defer></script>
-  <script src="auto-backups.js?v=20261213-independent3" defer></script>
-  <script src="local-live.js?v=20261213-independent3" defer></script>
-  <script src="restore.js?v=20261213-independent3" defer></script>
+  <script src="backup-files.js?v=20261213-provider1" defer></script>
+  <script src="provider-failover.js?v=20261213-provider1" defer></script>
+  <script src="app.js?v=20261213-provider1" defer></script>
+  <script src="auto-backups.js?v=20261213-provider1" defer></script>
+  <script src="local-live.js?v=20261213-provider1" defer></script>
+  <script src="restore.js?v=20261213-provider1" defer></script>
 </body>
 </html>

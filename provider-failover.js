@@ -1,0 +1,4 @@
+const STANDBY_ORIGIN="https://leben-lesen-event-notfall.onrender.com";
+let standbySelected=false;
+function votingApiBase(){try{standbySelected=standbySelected||window.localStorage.getItem('ll_provider_backend')===STANDBY_ORIGIN}catch{}return standbySelected?STANDBY_ORIGIN+'/api':API;}
+async function discoverStandby(){if(standbySelected)return false;const c=new AbortController(),timer=setTimeout(()=>c.abort(),5000);try{const r=await fetch(STANDBY_ORIGIN+'/provider/status',{headers:{accept:'application/json'},cache:'no-store',signal:c.signal}),d=await r.json();if(!r.ok||d.authority!=='standby'||d.ready!==true)return false;standbySelected=true;try{window.localStorage.setItem('ll_provider_backend',STANDBY_ORIGIN)}catch{}if(typeof onVotingBackendChanged==='function')onVotingBackendChanged();return true;}catch{return false}finally{clearTimeout(timer)}}
