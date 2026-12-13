@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#17233f">
   <title>LEBEN LESEN · Abstimmung</title>
   <meta name="description" content="Publikums- und Juryabstimmung für das FMS-Kreativprojekt LEBEN LESEN.">
-  <link rel="stylesheet" href="style.css?v=20261212-tie3">
+  <link rel="stylesheet" href="style.css?v=20261213-guide2">
 </head>
 <body>
   <header class="topbar"><a href="./">FMS<span>/</span>LEBEN</a><nav><button data-view="vote">Abstimmen</button><button data-view="podium">Podium</button><button data-view="jury">Jury</button><button data-view="admin">Leitung</button></nav></header>
@@ -53,7 +53,17 @@
     <section id="admin-view" class="panel view" hidden>
       <div id="admin-login-card" class="login-card"><p class="eyebrow">Lehrpersonenbereich</p><h2>Regie</h2><p>Hier wird die Abstimmung geöffnet, geschlossen und kontrolliert. Zwischenresultate bleiben für das Publikum unsichtbar.</p><form id="admin-login"><label>Passwort<input name="password" type="password" required autocomplete="current-password"></label><button>Regie öffnen</button></form></div>
       <div id="admin-dashboard" hidden>
-        <div class="control-head"><div><p class="eyebrow">Live-Steuerung</p><h2>Abstimmungsregie</h2></div><button id="refresh-results" class="secondary">Aktualisieren</button></div>
+        <div class="control-head"><div><p class="eyebrow">Schritt für Schritt</p><h2>Abstimmungsregie</h2></div></div>
+        <section id="guided-flow" class="guided-flow" aria-label="Geführter Ablauf">
+          <p id="flow-progress" class="eyebrow">Stand wird geladen</p><h3 id="flow-title">Ablauf wird geladen</h3><p id="flow-instruction"></p>
+          <div id="flow-setup"><label for="flow-jury-count">Wie viele Jurymitglieder bewerten?<input id="flow-jury-count" type="number" min="1" max="100" inputmode="numeric" placeholder="Anzahl eingeben"></label><small>Diese Zahl wird nach jedem Buch automatisch kontrolliert.</small></div>
+          <p id="flow-next-action" class="flow-next-action"></p><p id="flow-blocked" class="tie-warning" role="status" hidden></p>
+          <div class="flow-actions"><button id="flow-next" type="button" aria-describedby="flow-next-action" disabled>Weiter</button><button id="flow-repeat" type="button" hidden>Nachrunde starten (90 Sekunden)</button><button id="flow-resume" type="button" hidden>Aktuellen Stand übernehmen</button></div>
+          <a class="projector-link" href="?beamer" target="_blank" rel="noopener">Beameransicht einmal öffnen</a><p class="flow-note">Sie folgt danach automatisch. Die Regie bleibt auf deinem privaten Bildschirm. Der aktuelle Schritt wird auf dem Server gespeichert.</p>
+          <div id="flow-downloads" hidden><button id="flow-export-csv" type="button">Ergebnis-CSV sichern</button><button id="flow-export-presentation" type="button">Ersatzpräsentation sichern</button></div>
+        </section>
+        <section id="tie-decision" class="tie-decision" aria-label="Gleichstand entscheiden" hidden><p>Gleichstandsprüfung wird geladen.</p></section>
+        <details id="advanced-regie"><summary>Erweiterte Regie · nur für bewusste Eingriffe</summary><button id="refresh-results" class="secondary">Aktualisieren</button>
         <div class="round-control"><label for="active-team">Aktuelles Werk</label><select id="active-team"><option value="">Pause – kein Werk freigegeben</option></select><p>Wähle nach jeder Präsentation genau ein Werk und die Zugänge. Starte dann die 90-Sekunden-Runde. Nach Ablauf sind neue Stimmen automatisch gesperrt. «Runde schliessen» beendet die Runde auch vorzeitig.</p></div>
         <div class="switches">
           <label><input id="audience-open" type="checkbox"><span><b>Publikum</b><small>Für die Runde aktivieren</small></span></label>
@@ -63,10 +73,11 @@
         <div class="admin-actions"><button id="save-settings">Auswahl speichern</button><button id="export-csv" class="secondary">CSV exportieren</button></div>
         <div class="podium-controls"><div><p class="eyebrow">Schlusspodium steuern</p><h3>Die Auszeichnungen als Präsentation enthüllen.</h3><p>Das Podium wird nur gezeigt, wenn Publikum und Jury geschlossen sind. Die öffentliche Ansicht folgt diesen Folien.</p></div><div><button data-podium-step="0">Präsentation verbergen</button><button data-podium-step="1">3. Platz</button><button data-podium-step="2">2. Platz</button><button data-podium-step="3">1. Platz</button><button data-podium-step="4">Ganzes Podium</button><button id="export-presentation" class="secondary">Präsentation exportieren</button></div></div>
         <aside class="tie-rule"><p class="eyebrow">Ex aequo</p><h3>Maximal drei Teams bleiben auf dem Podium.</h3><p>Bei gleichem Gesamtwert auf zwei Dezimalstellen entscheidet zuerst <b>Kreativität und Originalität</b>, danach <b>Wirkung auf das Publikum</b>, danach die <b>Jury-Gesamtwertung</b>. Sind auch diese Werte identisch, ist die Siegerfreigabe gesperrt. Die Leitung dokumentiert den Losentscheid unten und bestätigt die Reihenfolge ausdrücklich.</p></aside>
-        <section id="tie-decision" class="tie-decision" aria-label="Gleichstand entscheiden"><p>Gleichstandsprüfung wird geladen.</p></section>
-        <div id="results" class="results"></div>
+        <div id="results" class="results"></div></details>
       </div>
     </section>
+
+    <section id="projector-view" class="projector-view view" hidden><p id="projector-label" class="eyebrow">LEBEN LESEN</p><h2 id="projector-title">Wir starten gleich.</h2><p id="projector-copy"></p><strong id="projector-clock" role="timer" hidden>01:30</strong></section>
 
     <section id="podium-view" class="podium-view view" hidden>
       <div class="podium-curtain" id="podium-curtain"><p class="eyebrow">LEBEN LESEN · Das Finale</p><h2>Die Entscheidung<br>ist gefallen.</h2><p>Die drei bestprämierten Werke werden von der Leitung nacheinander enthüllt.</p></div>
@@ -82,6 +93,6 @@
     </section>
   </main>
   <footer><span>LEBEN LESEN · FMS Kreativprojekt</span><a href="https://leben-lesen-fms.patrickoliverfischer.chatgpt.site/#abstimmung">Kriterien und Projektseite</a></footer>
-  <script src="app.js?v=20261212-tie3" defer></script>
+  <script src="app.js?v=20261213-guide2" defer></script>
 </body>
 </html>
