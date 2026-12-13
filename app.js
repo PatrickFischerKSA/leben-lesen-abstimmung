@@ -1,4 +1,4 @@
-const API = "https://leben-lesen-fms.patrickoliverfischer.chatgpt.site/api";
+const API = "https://leben-lesen-abstimmung-unabhaengig.patrickoliverfischer.chatgpt.site/api";
 const criteria = [
   ["content", "Inhalt und Denkanstösse", "Regt der Beitrag zum Nachdenken an und vermittelt er eine interessante Botschaft?"],
   ["creativity", "Kreativität und Originalität", "Wie einfallsreich und unverwechselbar ist der Beitrag?"],
@@ -8,6 +8,12 @@ const criteria = [
 const memoryStorage = new Map();
 const safeStorage = storage => ({getItem(key){try{return storage().getItem(key) ?? memoryStorage.get(key) ?? null}catch{return memoryStorage.get(key) ?? null}},setItem(key,value){memoryStorage.set(key,value);try{storage().setItem(key,value)}catch{}},removeItem(key){memoryStorage.delete(key);try{storage().removeItem(key)}catch{}}});
 const local = safeStorage(()=>window.localStorage), session = safeStorage(()=>window.sessionStorage);
+// One-time pre-event move to the independent service: preserve device identity,
+// but old tokens were signed by the classroom service and cannot be reused.
+if(session.getItem("ll_auth_backend")!==API){
+  for(const key of ["ll_jury_token","ll_admin_token","ll_flow_pending"])session.removeItem(key);
+  session.setItem("ll_auth_backend",API);
+}
 const escapeHtml = value => String(value).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let adminReadSequence=0,podiumReadSequence=0;
 let adminBusy=false, adminGeneration=0, tieFormSignature="", tieFormDirty=false, pendingTieDecision=null;
