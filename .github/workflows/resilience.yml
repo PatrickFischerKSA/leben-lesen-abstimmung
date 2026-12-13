@@ -12,4 +12,6 @@ jobs:
           node-version: '24'
       - run: node --check app.js
       - run: node --check sw.js
-      - run: node --test tests/resilience.test.cjs
+      - run: node --check backup-files.js
+      - run: node --check auto-backups.js
+      - run: node --test tests/*.test.cjs

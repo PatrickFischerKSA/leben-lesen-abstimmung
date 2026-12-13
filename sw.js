@@ -1,6 +1,6 @@
 // Only the public app shell is cached. API calls, tokens and results are never cached.
-const CACHE = 'leben-lesen-shell-20261213-guide3';
-const FILES = ['./', './index.html', './style.css?v=20261213-guide3', './app.js?v=20261213-guide3', './qr.svg'];
+const CACHE = 'leben-lesen-shell-20261213-backup1';
+const FILES = ['./', './index.html', './style.css?v=20261213-backup1', './app.js?v=20261213-backup1', './qr.svg', './backup-files.js?v=20261213-backup1', './auto-backups.js?v=20261213-backup1', './vendor/pdf-lib-1.17.1.min.js'];
 self.addEventListener('install', event => event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(FILES))));
 self.addEventListener('activate', event => event.waitUntil((async()=>{
   for(const key of await caches.keys())if(key.startsWith('leben-lesen-shell-')&&key!==CACHE)await caches.delete(key);
