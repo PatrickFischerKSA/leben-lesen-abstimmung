@@ -10,10 +10,14 @@ const safeStorage = storage => ({getItem(key){try{return storage().getItem(key) 
 const local = safeStorage(()=>window.localStorage), session = safeStorage(()=>window.sessionStorage);
 // One-time pre-event move to the independent service: preserve device identity,
 // but old tokens were signed by the classroom service and cannot be reused.
-if(session.getItem("ll_auth_backend")!==API){
+const authBackendId="leben-lesen-independent-20261213-v1";
+const previousAuthBackend=session.getItem("ll_auth_backend");
+if(previousAuthBackend!==authBackendId && previousAuthBackend!=="https://leben-lesen-abstimmung-unabhaengig.patrickoliverfischer.chatgpt.site/api"){
   for(const key of ["ll_jury_token","ll_admin_token","ll_flow_pending"])session.removeItem(key);
-  session.setItem("ll_auth_backend",API);
 }
+// A recovered server may have a new API hostname. Keep the existing jury identity
+// whenever the same independent event and its original signing key are restored.
+session.setItem("ll_auth_backend",authBackendId);
 const escapeHtml = value => String(value).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let adminReadSequence=0,podiumReadSequence=0;
 let adminBusy=false, adminGeneration=0, tieFormSignature="", tieFormDirty=false, pendingTieDecision=null;
