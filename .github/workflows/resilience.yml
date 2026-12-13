@@ -14,4 +14,5 @@ jobs:
       - run: node --check sw.js
       - run: node --check backup-files.js
       - run: node --check auto-backups.js
+      - run: node --check restore.js
       - run: node --test tests/*.test.cjs
