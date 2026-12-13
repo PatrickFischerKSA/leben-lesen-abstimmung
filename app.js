@@ -123,7 +123,7 @@ try{guidedPending=JSON.parse(session.getItem("ll_flow_pending")||"null");guidedU
 function renderGuidedFlow(){
   const button=$("flow-next");if(!button)return;
   const flow=adminData?.flow,phase=flow?.phase,book=flow?.book,remaining=roundRemaining(adminData?.settings);
-  $("flow-progress").textContent=flow?`Schritt ${flow.step} von ${flow.totalSteps}`:"Stand wird geladen";
+  $("flow-progress").textContent=!flow?"Stand wird geladen":phase==="setup"?"Vorbereitung":["presentation","voting","review"].includes(phase)?`Buch ${String(book).padStart(2,"0")} von 10`:phase==="done"?"Abgeschlossen":phase==="results"?"Schlussauswertung":"Siegerverkündung";
   const title=flow?.title?.replace(/^\d{2} · /,"")||"",bookName=`Buch ${String(book||1).padStart(2,"0")} · ${title}`;
   const copy={
     setup:["Einmal einrichten","Trage die tatsächliche Anzahl Jurymitglieder ein. Danach führt dich Weiter durch alle zehn Bücher und die Siegerverkündung.","Weiter bereitet Buch 01 vor. Es startet noch keine Abstimmung."],
