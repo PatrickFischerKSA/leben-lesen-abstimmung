@@ -1,4 +1,6 @@
-# Technische Absicherung – 12. Dezember 2026
+# Technische Absicherung – 13. Dezember 2026
+
+Die geführte Regie mit «Weiter» ist der normale Ablauf. Die folgenden manuellen Schritte gelten nur für die bewusst geöffnete erweiterte Regie.
 
 ## Projekte einzeln für 90 Sekunden freigeben
 
@@ -16,7 +18,7 @@ Jede Runde hat eine eindeutige Kennung und eine serverseitige Endzeit. Alte Stim
 ## Verhalten bei Störungen
 
 - Jede Anfrage endet nach spätestens 8 Sekunden pro Versuch. Statusabfragen und Stimmen erhalten höchstens drei Versuche mit zufälligem, zunehmendem Abstand und Beachtung von `Retry-After`. Dauerhafte Fehler (z. B. geschlossen oder ungültiger Zugang) werden nicht wiederholt.
-- Eine Stimme gilt erst nach einer gültigen Serverbestätigung als gespeichert. Während der Übertragung sind Bewertung und Navigation gesperrt. Wiederholte Jurystimmen derselben Sitzung erhöhen die Summe nicht nochmals.
+- Eine Stimme gilt erst nach einer gültigen Serverbestätigung mit dem Nachweis der unabhängigen Zweitsicherung als gespeichert. Während der Übertragung sind Bewertung und Navigation gesperrt. Wiederholte Jurystimmen derselben Sitzung erhöhen die Summe nicht nochmals.
 - Ausgewählte Punkte werden als Entwurf im Sitzungsspeicher gesichert und beim erneuten Öffnen desselben Werks wiederhergestellt. Bestätigte Entwürfe werden gelöscht. Gesperrter Browserspeicher führt nicht zum Absturz; dann ist die Sicherung nur im Arbeitsspeicher möglich.
 - Nach einem erfolgreichen Erstbesuch kann der Service Worker die öffentliche Oberfläche auch bei einem Netzausfall öffnen. Zuletzt bekannte Teamnamen stehen lokal bereit. API-Antworten, Anmeldedaten und Ergebnisse werden nicht vom Service Worker zwischengespeichert. Bei unterbrochener Verbindung bleibt der Status ausdrücklich unbekannt. Ein Offline-Entwurf ist keine abgegebene Stimme.
 - Die Regie behält bei Serverfehlern Anmeldung und letzte Ergebnisse. Nur ein abgewiesener Zugang beendet die Anmeldung. Noch nicht gespeicherte Regieeinstellungen werden durch automatische Abfragen nicht überschrieben.
@@ -28,7 +30,7 @@ Die Stimmenprüfung und das Speichern beachten den geöffneten Status innerhalb 
 
 Ungültige Jury-Authentifizierung wird nicht zur Publikumsstimme herabgestuft. JSON-Anfragen sind auf 8 KiB begrenzt. Werte müssen echte ganze Zahlen von 1 bis 5 sein. Fehlerantworten enthalten CORS-Header und einen wiederholbaren 503-Status bei vorübergehenden Backendfehlern. Fehlende Signaturkonfiguration sperrt das Abstimmungs-API.
 
-Statusabfragen berechnen keine Stimmenstatistiken und schreiben nach der Initialisierung keine Daten. Schema-Initialisierungen werden pro Datenbankbindung zusammengefasst. Öffnen, Schliessen und Podiumsfreigabe aktualisieren die Einstellungen atomar; ein erneutes Öffnen verbirgt das Podium.
+Öffentliche Statusabfragen berechnen während der Buchrunden keine Stimmenstatistiken und schreiben nach der Initialisierung keine Daten. Die private Regie kann noch ausstehende Zweitsicherungen erneut schreiben. Schema-Initialisierungen werden pro Datenbankbindung zusammengefasst. Öffnen, Schliessen und Podiumsfreigabe aktualisieren die Einstellungen atomar; ein erneutes Öffnen verbirgt das Podium.
 
 ## Wiederholbare Tests
 
@@ -66,3 +68,14 @@ Der eingebettete Prüfbrowser hat die HTML-Vollbildanforderung abgewiesen; desha
 ## Timer-Prüfung
 
 Die Prüfungen umfassen einen realen 90-Sekunden-Durchlauf in workerd mit isolierter D1, ohne Regie-Callbacks während der Laufzeit. Nach Ablauf sind neue Stimmen gesperrt; bereits gespeicherte Juryquittungen bleiben bestätigbar. Zusätzlich geprüft: manuelles Schliessen, doppelte Starts ohne Verlängerung, fremde oder alte Rundenkennungen, veraltete Schliessanfragen, Neuladen im Browser, sofortige Rücksetzung der Regie auf Pause sowie Countdown und QR-Code auf schmalen Displays. Produktionsdaten wurden nicht für Testabstimmungen verwendet.
+
+
+## Laufende Sicherung jeder bestätigten Stimme
+
+Jede neue Abgabe wird atomar in D1 angewendet und zusätzlich als unveränderlicher, verschlüsselter Beleg im getrennten R2-Speicher abgelegt. Erst danach liefert das API `durablyBackedUp:true`; die Oberfläche verlangt diesen Nachweis. Fehlt er, erscheint keine erfolgreiche Speicherbestätigung. Derselbe unklare Versuch behält seine UUID für einen sicheren Wiederholungsversuch. Noch nicht unabhängig gesicherte Abgaben sperren Schliessen, Weiter und Siegerfreigabe.
+
+Lokale CSV und PDF nach jeder Buchrunde bleiben zusätzlich bestehen. Unter «Notfall: Sicherung wiederherstellen» kann die Regie «Aktuellste laufende Zweitsicherung prüfen» wählen. Beim Import einer älteren Originaldatei ergänzt der Server automatisch neuere laufende Abgaben aus dem unabhängigen Archiv. Nach geprüftem Import bleiben Timer und Siegeranzeige geschlossen. Bereits bestätigte Abgaben bleiben enthalten; in einer Nachrunde fehlen nur die unbestätigten Abgaben. Wiederholte Importe oder Belege zählen nicht doppelt. Ein älteres Backup darf neuere bestätigte Stimmen nicht verwerfen.
+
+Der R2-Beleg enthält pseudonyme Kennungen und verschlüsselte Bewertungen, ohne Namen, E-Mail, Passwörter oder Sitzungstoken. Die lokalen CSV/PDF exportieren weiterhin nur Jury-Summen und Empfangsbelege. Die vorhandenen Systemschlüssel müssen für Wiederherstellung und Entschlüsselung erhalten bleiben.
+
+Der zusätzliche vollständige Absturztest ist im Backend mit `node tests/crash-full-event-durable.mjs` reproduzierbar: zehn echte 90-Sekunden-Runden, SIGKILL mitten in Buch 06, Löschen der ganzen Test-D1, Import der PDF nach Buch 05 und Ergänzung der 200 Publikums- und sechs Juryabgaben aus der laufenden Runde. Der getrennte R2-Speicher bleibt erhalten. Ein gleichzeitiger Verlust beider Speicher und aller lokalen Kopien ist damit nicht abgedeckt. Ausschliesslich isolierte synthetische Testdaten.
