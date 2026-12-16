@@ -1,6 +1,6 @@
 // Only the signed-in admin tab can run this view. No commands via URL or postMessage.
 const stage=$('stage'), advance=$('stage-next'), launch=$('launch-stage');
-let withNames=false;
+let withNames=false,awardOpening=false;
 let reportKey='',reportState='',reportFolder,stageBusy=false,lastClose=-1,unlockAt=0;
 const awardSteps={announcement:0,third:1,second:2,first:3,podium:4,done:4};
 const phaseList=['setup','presentation','voting','review','results',...Object.keys(awardSteps)];
@@ -74,7 +74,7 @@ async function juryPDF(rows,lib,stamp,groups){
       });
     });
     text('Vornamen, Nachnamensinitialen und Klassen gemäss Gruppenliste, soweit hinterlegt.',36,86,11);
-    text('Nur für die Preisvergabe. Vor dem Öffnen die Projektion pausieren.',36,60,11,true,teal);
+    text('Nur für die Preisvergabe. Dieses Dokument bleibt bei der Jury.',36,60,11,true,teal);
   }else text('Gruppenliste fehlt oder passt nicht. Zuordnung über Buchnummer und Titel.',36,50,11,true,teal);
   return doc.save();
 }
@@ -136,6 +136,13 @@ function stageControls(f,button){
 }
 function paintStage(){
   const f=adminData?.flow,valid=!!adminToken&&activeView==='admin'&&f&&!f.conflict&&phaseList.includes(f.phase);
+  if(awardOpening&&(!valid||f.phase==='results')){
+    $('stage-book').hidden=true;
+    $('awards').hidden=false;
+    paintAwards({phase:'announcement'});
+    advance.disabled=true;
+    return;
+  }
   const phase=valid?f.phase:'pause',time=roundRemaining(adminData?.settings), voting=phase==='voting';
   const blocked=$('flow-next').disabled,repeat=phase==='review'&&f.canRepeat&&!guidedUncertain;
   const end=phase==='results',book=Number(f?.book);
@@ -156,10 +163,11 @@ function paintStage(){
     voting?(time?'Abstimmung läuft':'Runde abschliessen'):phase==='review'?(book===10?'Abstimmung beenden':'Weiter zu Buch '+String(book+1).padStart(2,'0')):'Buch 01 vorbereiten';
   advance.hidden=end&&reportState!=='failed';
   $('stage-exit').textContent=end?'Zur privaten Auswertung':'Regie';
-  if(end&&reportState==='ok')$('stage-note').textContent='Das Jury-PDF ist bereit. Die Ergebnisse bleiben verdeckt.';
-  advance.textContent=end?(reportState==='ok'?'Jury-PDF bereit':reportState==='failed'?'PDF erneut sichern':'Private Auswertung'):label;
+  $('stage-exit').title='Private Regie';
+  if(end)advance.hidden=true;
+  advance.textContent=end?'':label;
   advance.disabled=stageBusy||adminBusy||!valid||Date.now()<unlockAt||
-    (end?reportState!=='failed':repeat?$('flow-repeat').disabled||backupsPending()||!localCopyReady():blocked);
+    (end?true:repeat?$('flow-repeat').disabled||backupsPending()||!localCopyReady():blocked);
   if(!valid||end)return;
   if(voting&&!time&&!blocked&&!guidedUncertain&&!stageBusy&&!document.hidden&&lastClose!==f.revision){
     lastClose=f.revision;
@@ -171,7 +179,7 @@ async function stepStage(){
   if(stageBusy||adminBusy||!stage.open||!$('stage-lock').hidden||!adminToken||activeView!=='admin')return;
   const f=adminData?.flow;
   if(!f||f.conflict||!phaseList.includes(f.phase))return;
-  if(f.phase==='results'){if(reportState==='failed')reportState='';return}
+  if(f.phase==='results')return;
   const repeat=f.phase==='review'&&f.canRepeat&&!guidedUncertain;
   if(repeat?$('flow-repeat').disabled:$('flow-next').disabled)return;
   stageBusy=true;advance.disabled=true;
@@ -186,11 +194,16 @@ launch.onclick=()=>{
 };
 advance.onclick=()=>{if(!advance.disabled)stepStage()};
 stage.oncancel=e=>e.preventDefault();
-$('stage-exit').onclick=()=>{$('stage-lock').hidden=false;$('stage-back').focus()};
-$('stage-back').onclick=()=>{$('stage-lock').hidden=true};
+function privateControls(open){
+  $('stage-exit').hidden=open;
+  $('stage-lock').hidden=!open;
+  (open?$('stage-back'):$('stage-exit')).focus();
+}
+$('stage-exit').onclick=()=>privateControls(true);
+$('stage-back').onclick=()=>privateControls(false);
 $('stage-private').onclick=()=>{
-  if(stageBusy||adminBusy)return;
-  session.removeItem('ll_stage');$('stage-lock').hidden=true;
+  if(stageBusy||adminBusy||$('stage-lock').hidden)return;
+  session.removeItem('ll_stage');privateControls(false);
   if(document.fullscreenElement===stage)document.exitFullscreen().catch(()=>{});
   stage.close();document.body.classList.remove('stage-covered');
   $('guided-flow').scrollIntoView({block:'start'});
@@ -218,10 +231,11 @@ function releasedPlaces(f,s,winners){
   return [2,1,3].map(place=>place>=4-step?winners[place-1]:null);
 }
 function paintAwards(f){
-  const step=awardSteps[f.phase],places=releasedPlaces(f,adminData.settings,presentationWinners());
+  const step=awardSteps[f.phase],places=step?releasedPlaces(f,adminData.settings,presentationWinners()):[];
   const ready=step===0||places.length===3;
   $('stage-index').textContent='SIEGEREHRUNG';
-  $('stage-exit').textContent='Regie';
+  $('stage-exit').textContent='‹';
+  $('stage-exit').title='Zur privaten Regie';
   const box=$('awards');
   const key=JSON.stringify([f.phase,places]);
   if(box.dataset.key!==key){
@@ -232,21 +246,22 @@ function paintAwards(f){
         '<div class="honour">'+(r?'<small>BUCH '+escapeHtml(r.team)+'</small><b>'+cleanTitle(r.title)+'</b><span>'+Number(r.final).toFixed(3).replace('.',',')+' / 20</span>':'')+'</div>'+
         '<div class="plinth"><strong>'+n+'</strong></div></div>';
     });
-    const title=!ready?'Bitte kurz warten':step===0?'Die Entscheidung ist gefallen':step<4?'Der '+(4-step)+'. Platz':'Herzlichen Glückwunsch!';
+    const title=!ready?'Siegerehrung':step===0?'Die Entscheidung ist gefallen':step<4?'Der '+(4-step)+'. Platz':'Herzlichen Glückwunsch!';
     box.innerHTML='<h2>'+title+'</h2><div class="rostrum">'+cards.join('')+'</div>';
   }
   advance.hidden=f.phase==='done';
-  advance.textContent=guidedUncertain?'Stand prüfen':({announcement:'3. Platz aufdecken',third:'2. Platz aufdecken',second:'1. Platz aufdecken',first:'Gesamtes Podest',podium:'Abschliessen · Podest bleibt sichtbar'})[f.phase]||'';
+  advance.textContent=guidedUncertain&&!adminBusy?'Weiter':({announcement:'3. Platz aufdecken',third:'2. Platz aufdecken',second:'1. Platz aufdecken',first:'Gesamtes Podest',podium:'Abschliessen'})[f.phase]||'';
   advance.disabled=stageBusy||adminBusy||Date.now()<unlockAt||$('flow-next').disabled||!ready;
 }
 // The jury check must complete while the private dashboard is still active.
 $('flow-next').onclick=()=>{
   if(adminData?.flow?.phase!=='results'||guidedUncertain)return guidedAdvance('next');
   if(!juryGate()||adminBusy||$('flow-next').disabled)return;
+  awardOpening=true;
   const transition=guidedAdvance('next');
   session.setItem('ll_stage','on');stage.showModal();paintStage();
   stage.requestFullscreen?.().catch(()=>{});
-  transition.finally(()=>{unlockAt=Date.now()+1200;paintStage()});
+  transition.finally(()=>{awardOpening=false;unlockAt=Date.now()+1200;paintStage()});
 };
 
 async function listReports(){

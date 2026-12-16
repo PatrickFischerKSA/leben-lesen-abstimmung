@@ -67,3 +67,26 @@ test('all four questions on every book, hidden during private results',()=>{
  for(const phase of ['presentation','voting','review','presentation']){c.showQuestions(box,phase);assert(!box.hidden);assert.equal(box.children.length,4);assert.equal(box.children[3].children[1].textContent,'Question 3')}
  c.showQuestions(box,'results');assert(box.hidden);
 });
+test('private check stays inline and a delayed announcement starts on a blank podium',async()=>{
+ const {c,d,$,bytes}=fixture();
+ d.flow.phase='results';c.updateReport(d);
+ for(let i=0;i<100&&!bytes();i++)await tick();
+ await tick();c.updateReport(d);
+ $('stage').showModal();c.paintStage();
+ assert.equal($('stage-note').textContent,'Die Jury prüft das Ergebnis.');
+ assert($('stage-next').hidden);
+ $('stage-exit').onclick();assert($('stage').open);assert(!$('stage-lock').hidden);
+ $('stage-back').onclick();assert($('stage').open);
+ $('stage-exit').onclick();$('stage-private').onclick();assert(!$('stage').open);
+ $('awards').dataset={};let finish;
+ c.guidedAdvance=()=>new Promise(resolve=>{finish=resolve});
+ $('flow-next').onclick();assert(!$('stage').open);
+ $('jury-read').checked=true;$('flow-next').onclick();
+ assert($('stage').open);assert($('stage-book').hidden);assert(!$('awards').hidden);
+ assert.match($('awards').innerHTML,/Die Entscheidung ist gefallen/);
+ assert.doesNotMatch($('awards').innerHTML,/Werk|Regie|PDF|Projektion/);
+ assert($('stage-next').disabled);
+ d.flow.phase='announcement';finish();await tick();
+ assert.equal($('stage-next').textContent,'3. Platz aufdecken');
+ assert($('stage-book').hidden);assert($('stage-lock').hidden);
+});
