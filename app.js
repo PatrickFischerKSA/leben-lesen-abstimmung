@@ -152,7 +152,7 @@ function renderGuidedFlow(){
   $("flow-progress").textContent=!flow?"Stand wird geladen":phase==="setup"?"Vorbereitung":["presentation","voting","review"].includes(phase)?`Buch ${String(book).padStart(2,"0")} von 10`:phase==="done"?"Abgeschlossen":phase==="results"?"Schlussauswertung":"Siegerverkündung";
   const title=flow?.title?.replace(/^\d{2} · /,"")||"",bookName=`Buch ${String(book||1).padStart(2,"0")} · ${title}`;
   const copy={
-    setup:["Einmal einrichten","Trage die tatsächliche Anzahl Jurymitglieder ein. Danach führt dich Weiter durch alle zehn Bücher und die Siegerverkündung.","Weiter bereitet Buch 01 vor. Es startet noch keine Abstimmung."],
+    setup:["Einmal einrichten","Trage die tatsächliche Anzahl Jurymitglieder ein. Wähle danach Beamer starten. Jede Wertung dauert 90 Sekunden.","Der Start zeigt Buch 01. Du gibst die Wertung erst nach der Präsentation frei."],
     presentation:[bookName,"Jetzt dieses Buch präsentieren lassen. Alle Abstimmungen sind geschlossen.","Wenn die Präsentation fertig ist: Weiter startet für dieses Buch 90 Sekunden für Publikum und Jury."],
     voting:[bookName+" · "+formatRoundTime(remaining),remaining>0?"Publikum und Jury bewerten jetzt. Warte bis 00:00. Die gemeinsame Zeit läuft auch bei geschlossenem Regiefenster weiter.":"Die Zeit ist abgelaufen. Neue Stimmen sind gesperrt.",remaining>0?"Weiter wird nach Ablauf der 90 Sekunden freigegeben.":"Weiter schliesst diese Runde und zeigt die Stimmenkontrolle."],
     review:["Stimmen prüfen · "+bookName,`Gespeichert: ${flow?.audienceBallots||0} ${flow?.audienceBallots===1?"Publikumsstimme":"Publikumsstimmen"} · ${flow?.juryBallots||0} von ${flow?.juryExpected||0} erwarteten Jurystimmen.`,book<10?`Weiter bestätigt diese Kontrolle und bereitet Buch ${String(book+1).padStart(2,"0")} vor.`:"Weiter bestätigt die letzte Kontrolle und führt zur Schlussauswertung."],
@@ -181,6 +181,7 @@ function renderGuidedFlow(){
   if(pendingRestore){blocked="Wiederherstellung noch nicht eindeutig bestätigt. Zuerst den Wiederherstellungsbeleg unten prüfen.";$("flow-blocked").textContent=blocked;$("flow-blocked").hidden=false;}
   if(journalBlocked){blocked=localBlocked?"Zuerst den lokalen Sicherungsordner wählen und die laufende Sicherung bestätigen lassen.":adminData.journal.recoveryRequired?"Die laufende Zweitsicherung muss zuerst wiederhergestellt werden.":"Stimmen werden noch unabhängig gesichert. Bitte die Bestätigung der Zweitsicherung abwarten.";$("flow-blocked").textContent=blocked;$("flow-blocked").hidden=false;}
   button.disabled=adminBusy||pendingRestore||journalBlocked||!flow||(!guidedUncertain&&pendingBackup)||(!guidedUncertain&&(!canNext||!!blocked||(setup&&!juryValid)));
+  if(typeof stageControls==="function")stageControls(flow,button);
   button.hidden=!!flow?.conflict&&!guidedUncertain||phase==="done";
   button.textContent=adminBusy?"Bitte warten …":"Weiter";
   $("flow-repeat").hidden=!flow?.canRepeat||guidedUncertain;$("flow-repeat").disabled=adminBusy||pendingRestore;
@@ -191,6 +192,7 @@ function renderGuidedFlow(){
 async function guidedAdvance(action="next"){
   if(typeof restorePending!=="undefined"&&restorePending){message("Zuerst die ausstehende Wiederherstellung prüfen.",true);return}
   if(adminBusy)return;
+  if(typeof juryGate==="function"&&!juryGate())return;
   if(adminData?.localCopy&&(!adminData.localCopy.ready||typeof localCopyReady!=="function"||!localCopyReady())){message("Zuerst die laufende lokale Sicherung auf diesem Regiecomputer bestätigen.",true);return}
   if(adminData?.journal&&(adminData.journal.blocked||adminData.journal.recoveryRequired||adminData.journal.pending>0)){message("Zuerst die laufende Zweitsicherung bestätigen oder wiederherstellen.",true);return}
   if(!guidedUncertain&&typeof backupsPending==="function"&&backupsPending()){message("Zuerst die CSV- und PDF-Sicherung dieser Runde abschliessen.",true);return}

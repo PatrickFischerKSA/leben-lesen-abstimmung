@@ -40,3 +40,30 @@ html:fullscreen{overflow:auto;background:var(--paper)}
 .projection-mode .deck-toolbar{display:none}
 
 .backup-panel{border-top:1px solid var(--line);padding:12px 0;margin:18px 0}.backup-panel p{font-size:.95rem;line-height:1.5}.backup-panel button{background:var(--paper);border:1px solid var(--ink);color:var(--ink);font:inherit;font-weight:700;padding:10px 14px;margin:5px 8px 5px 0}
+
+/* Single-Mac presentation */
+#stage-entry,#jury-report{margin:1.2rem 0;padding:1rem;background:#e0eee8}
+#stage-entry small{display:block;margin-top:.7rem}
+#stage-entry button,#jury-report button,#stage button{font:700 clamp(16px,1.55vw,26px)/1.2 system-ui;padding:.85em 1.25em;border:0;border-radius:.45em;background:var(--yellow);color:var(--ink)}
+#stage-entry button:disabled,#stage button:disabled{opacity:.55;cursor:default}
+#jury-read{width:auto}
+#stage{position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:4vh 5vw;color:var(--paper);background:#12203b;border:0;overflow:auto}
+#stage[open]{display:grid;grid-template-rows:auto 1fr auto}
+#stage::backdrop,html:has(#stage[open]){background:#12203b}
+body:has(#stage[open]){overflow:hidden}
+body:has(#stage[open])>:not(#stage),body.stage-covered>:not(#stage){display:none!important}
+body.stage-covered{background:#12203b}
+#stage header,#stage footer{display:flex;justify-content:space-between;align-items:center;background:none;margin:0;padding:0;letter-spacing:.08em;font:700 clamp(15px,1.6vw,30px) system-ui;color:inherit}
+#stage header b span,#stage-label{color:#ffcf56}
+#stage section{display:grid;grid-template-columns:minmax(0,1fr) 30%;align-items:center;gap:3vw;padding:3vh 0}
+#stage h1{font:500 min(7vw,12vh)/1.04 Georgia,serif;letter-spacing:-.04em;overflow-wrap:anywhere;margin:2vh 0;color:inherit}
+#stage p,#stage aside{font:500 clamp(17px,2vw,44px)/1.28 system-ui;margin:1vh 0}
+#stage aside{text-align:center;font-size:clamp(15px,1.55vw,32px)}
+#stage aside img{display:block;width:min(100%,45vh);margin:0 auto 2vh;background:white}
+#stage-time{font:800 min(10vw,17vh)/1.15 system-ui;font-variant-numeric:tabular-nums;color:var(--yellow)}
+#stage footer{border-top:1px solid #526079;padding-top:3vh}
+#stage #stage-exit,#stage #stage-back{background:#263a59;color:white}
+#stage-lock{position:absolute;inset:0;background:#12203b;padding:22vh 9vw;text-align:center}
+#stage-lock h2{color:white;font-size:4vw}#stage-lock button{margin:2em .4em}
+.projection-mode #return-to-vote,.projection-mode #qr-enlarge{display:none}
+@media(max-width:650px){#stage section{grid-template-columns:1fr;text-align:center}#stage aside img{width:24vh}#stage button{padding:.7em}#stage-lock{padding:10vh 6vw}}
