@@ -53,3 +53,17 @@ test('private roster maps by team in server order, missing or mismatched names s
  if(process.env.STAGE_SAMPLE)fs.writeFileSync(process.env.STAGE_SAMPLE,b);
  g['01'].title='Falsches Werk';assert.equal(await c.localGroups(dir,d.results),null);
 });
+test('podest only contains released places in order 2,1,3 and stays blank on mismatch',()=>{
+ const {c,d}=fixture(),wins=d.results.slice(0,3);
+ for(const [step,phase,expected] of [[0,'announcement',''],[1,'third','--03'],[2,'second','02-03'],[3,'first','020103'],[4,'podium','020103'],[4,'done','020103']]){
+  const get=(n,visible)=>c.releasedPlaces({phase},{podiumStep:n,resultsVisible:visible},wins).map(r=>r?.team||'-').join('');
+  assert.equal(get(step,true),expected);assert.equal(get(step,false),'');assert.equal(get(step+1,true),'');
+ }
+});
+test('all four questions on every book, hidden during private results',()=>{
+ const {c}=fixture();c.criteria=Array.from({length:4},(_,i)=>[i,'Criterion '+i,'Question '+i]);
+ const doc=c.document;doc.createElement=()=>({children:[],append(...nodes){this.children.push(...nodes);this.childElementCount=this.children.length}});
+ const box=doc.createElement();
+ for(const phase of ['presentation','voting','review','presentation']){c.showQuestions(box,phase);assert(!box.hidden);assert.equal(box.children.length,4);assert.equal(box.children[3].children[1].textContent,'Question 3')}
+ c.showQuestions(box,'results');assert(box.hidden);
+});

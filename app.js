@@ -156,11 +156,11 @@ function renderGuidedFlow(){
     presentation:[bookName,"Jetzt dieses Buch präsentieren lassen. Alle Abstimmungen sind geschlossen.","Wenn die Präsentation fertig ist: Weiter startet für dieses Buch 90 Sekunden für Publikum und Jury."],
     voting:[bookName+" · "+formatRoundTime(remaining),remaining>0?"Publikum und Jury bewerten jetzt. Warte bis 00:00. Die gemeinsame Zeit läuft auch bei geschlossenem Regiefenster weiter.":"Die Zeit ist abgelaufen. Neue Stimmen sind gesperrt.",remaining>0?"Weiter wird nach Ablauf der 90 Sekunden freigegeben.":"Weiter schliesst diese Runde und zeigt die Stimmenkontrolle."],
     review:["Stimmen prüfen · "+bookName,`Gespeichert: ${flow?.audienceBallots||0} ${flow?.audienceBallots===1?"Publikumsstimme":"Publikumsstimmen"} · ${flow?.juryBallots||0} von ${flow?.juryExpected||0} erwarteten Jurystimmen.`,book<10?`Weiter bestätigt diese Kontrolle und bereitet Buch ${String(book+1).padStart(2,"0")} vor.`:"Weiter bestätigt die letzte Kontrolle und führt zur Schlussauswertung."],
-    results:["Alle zehn Bücher abgeschlossen","Die Stimmen aller zehn Bücher werden geprüft. Einen vollständigen Gleichstand klärst du gegebenenfalls direkt unter diesem Menü.","Weiter bereitet die Siegerverkündung vor. Es wird noch kein Siegername enthüllt."],
-    announcement:["Bereit für die Siegerverkündung","Die Beameransicht zeigt die Ankündigung. Prüfe, dass sie auf dem Beamer geöffnet ist.","Weiter enthüllt ausschliesslich den 3. Platz."],
-    third:["3. Platz freigegeben","Würdige jetzt den dritten Platz. Die Beameransicht folgt automatisch.","Weiter enthüllt den 2. Platz."],
-    second:["2. Platz freigegeben","Würdige jetzt den zweiten Platz. Die Beameransicht folgt automatisch.","Weiter enthüllt den 1. Platz."],
-    first:["1. Platz freigegeben","Würdige jetzt das Siegerwerk. Die Beameransicht folgt automatisch.","Weiter zeigt das gemeinsame Schlusspodium."],
+    results:["Alle zehn Bücher abgeschlossen","Die Stimmen aller zehn Bücher werden geprüft. Einen vollständigen Gleichstand klärst du gegebenenfalls direkt unter diesem Menü.","Nach der Juryfreigabe öffnet sich das Podest. Die Plätze bleiben bis zum Aufdecken verdeckt."],
+    announcement:["Bereit für die Siegerverkündung","Öffne das Podest auf diesem Mac. Erst danach die Projektion einschalten.","Weiter enthüllt ausschliesslich den 3. Platz."],
+    third:["3. Platz freigegeben","Würdige jetzt den dritten Platz. Im Podest geht es direkt weiter.","Weiter enthüllt den 2. Platz."],
+    second:["2. Platz freigegeben","Würdige jetzt den zweiten Platz. Im Podest geht es direkt weiter.","Weiter enthüllt den 1. Platz."],
+    first:["1. Platz freigegeben","Würdige jetzt das Siegerwerk. Im Podest geht es direkt weiter.","Weiter zeigt das gemeinsame Schlusspodium."],
     podium:["Das ganze Podium ist sichtbar","Alle drei ausgezeichneten Werke sind gemeinsam auf dem Beamer zu sehen.","Weiter schliesst den Ablauf ab. Das Podium bleibt sichtbar."],
     done:["Fertig – der Ablauf ist abgeschlossen","Publikum und Jury bleiben geschlossen. Das Podium bleibt sichtbar. Sichere unten die Ergebnisse.","Keine weitere Runde starten."]
   }[phase]||["Ablauf wird geladen","Die Verbindung zur Regie wird geprüft.","Bitte warten."];
@@ -181,12 +181,12 @@ function renderGuidedFlow(){
   if(pendingRestore){blocked="Wiederherstellung noch nicht eindeutig bestätigt. Zuerst den Wiederherstellungsbeleg unten prüfen.";$("flow-blocked").textContent=blocked;$("flow-blocked").hidden=false;}
   if(journalBlocked){blocked=localBlocked?"Zuerst den lokalen Sicherungsordner wählen und die laufende Sicherung bestätigen lassen.":adminData.journal.recoveryRequired?"Die laufende Zweitsicherung muss zuerst wiederhergestellt werden.":"Stimmen werden noch unabhängig gesichert. Bitte die Bestätigung der Zweitsicherung abwarten.";$("flow-blocked").textContent=blocked;$("flow-blocked").hidden=false;}
   button.disabled=adminBusy||pendingRestore||journalBlocked||!flow||(!guidedUncertain&&pendingBackup)||(!guidedUncertain&&(!canNext||!!blocked||(setup&&!juryValid)));
-  if(typeof stageControls==="function")stageControls(flow,button);
   button.hidden=!!flow?.conflict&&!guidedUncertain||phase==="done";
   button.textContent=adminBusy?"Bitte warten …":"Weiter";
   $("flow-repeat").hidden=!flow?.canRepeat||guidedUncertain;$("flow-repeat").disabled=adminBusy||pendingRestore;
   $("flow-resume").hidden=!flow?.conflict||guidedUncertain;$("flow-resume").disabled=adminBusy||pendingRestore||(setup&&!juryValid);
   $("flow-downloads").hidden=phase!=="done";
+  if(typeof stageControls==="function")stageControls(flow,button);
   const advanced=$("advanced-regie");$("tie-decision").hidden=!(advanced?.open||phase==="results"&&(adminData.tieBreak?.groups?.length||0)>0);
 }
 async function guidedAdvance(action="next"){
@@ -215,6 +215,7 @@ function renderProjection(){
   $("projector-label").textContent=["presentation","voting","review"].includes(phase)?`LEBEN LESEN · Buch ${projection.team}`:"LEBEN LESEN";
   $("projector-title").textContent=["presentation","voting","review"].includes(phase)?String(projection.title||"").replace(/^\d{2} · /,""):phase==="announcement"?"Die Entscheidung ist gefallen.":phase==="results"?"Die Auswertung läuft.":"Wir starten gleich.";
   $("projector-copy").textContent=phase==="presentation"?"Jetzt wird dieses Buch vorgestellt.":phase==="voting"?(roundRemaining(state)>0?"Jetzt bewerten und speichern.":"Zeit abgelaufen. Vielen Dank für eure Stimmen."):phase==="review"?"Vielen Dank. Gleich geht es weiter.":"Der QR-Code bleibt zum Wiedereinstieg sichtbar.";
+  if(typeof showQuestions==="function")showQuestions($("projection-questions"),phase);
   $("projector-clock").hidden=phase!=="voting";$("projector-clock").textContent=formatRoundTime(roundRemaining(state));
 }
 

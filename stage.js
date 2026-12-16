@@ -2,7 +2,8 @@
 const stage=$('stage'), advance=$('stage-next'), launch=$('launch-stage');
 let withNames=false;
 let reportKey='',reportState='',reportFolder,stageBusy=false,lastClose=-1,unlockAt=0;
-const phaseList=['setup','presentation','voting','review','results'];
+const awardSteps={announcement:0,third:1,second:2,first:3,podium:4,done:4};
+const phaseList=['setup','presentation','voting','review','results',...Object.keys(awardSteps)];
 function ranking(d){
   const f=d.flow, ids=d.rankedTeams, s=d.settings;
   if(f.phase!=='results'||f.conflict||!f.canNext||!d.tieBreak||d.tieBreak.unresolved||
@@ -125,6 +126,12 @@ function stageControls(f,button){
   $('stage-entry').hidden=!f||!phaseList.includes(f.phase)||f.phase==='results';
   launch.textContent=f?.phase==='setup'?'Beamer starten':'Im Beamermodus fortfahren';
   launch.disabled=adminBusy||!f||!!f.conflict||(f.phase==='setup'&&button.disabled);
+  if(f&&Object.hasOwn(awardSteps,f.phase)){
+    launch.textContent='Podest anzeigen';
+    button.hidden=true;
+    $("flow-next-action").textContent='Auf dem Podest kannst du die Plätze einzeln aufdecken.';
+  }
+  if(f?.phase==='results'&&!guidedUncertain)button.textContent='Siegerverkündung starten';
   if(stage.open)paintStage();
 }
 function paintStage(){
@@ -132,6 +139,11 @@ function paintStage(){
   const phase=valid?f.phase:'pause',time=roundRemaining(adminData?.settings), voting=phase==='voting';
   const blocked=$('flow-next').disabled,repeat=phase==='review'&&f.canRepeat&&!guidedUncertain;
   const end=phase==='results',book=Number(f?.book);
+  const awards=Object.hasOwn(awardSteps,phase);
+  $('awards').hidden=!awards;
+  $('stage-book').hidden=awards;
+  showQuestions($('stage-questions'),phase);
+  if(awards){paintAwards(f);return}
   $('stage-index').textContent=valid&&!end?'BUCH  '+String(book).padStart(2,'0')+' / 10':'';
   $('stage-title').textContent=end?'Vielen Dank!':!valid?'Pause':phase==='setup'?'Willkommen':f.title.replace(/^\d+ · /,'');
   $('stage-label').textContent=end?'Abstimmung beendet':voting&&time?'Jetzt abstimmen':phase==='presentation'?'Buchvorstellung':'LEBEN LESEN';
@@ -187,3 +199,74 @@ $('report-retry').onclick=()=>{reportState='';renderGuidedFlow()};
 $('jury-read').onchange=()=>renderGuidedFlow();
 if(activeView==='admin'&&session.getItem('ll_stage')==='on'){stage.showModal();paintStage()}else document.body.classList.remove('stage-covered')
 if(adminData)renderGuidedFlow();
+
+function showQuestions(container,phase){
+  if(!container)return;
+  container.hidden=!['presentation','voting','review'].includes(phase);
+  if(container.hidden||container.childElementCount||typeof criteria==='undefined')return;
+  for(const [,name,question] of criteria){
+    const row=document.createElement('div'),label=document.createElement('b'),copy=document.createElement('span');
+    label.textContent=name;copy.textContent=question;
+    row.append(label,copy);container.append(row);
+  }
+}
+
+function releasedPlaces(f,s,winners){
+  const step=awardSteps[f.phase];
+  if(f.conflict||!step||s.podiumStep!==step||s.resultsVisible!==true||
+    s.activeTeam||s.roundEndsAt||s.audienceOpen||s.juryOpen||winners.length!==3)return [];
+  return [2,1,3].map(place=>place>=4-step?winners[place-1]:null);
+}
+function paintAwards(f){
+  const step=awardSteps[f.phase],places=releasedPlaces(f,adminData.settings,presentationWinners());
+  const ready=step===0||places.length===3;
+  $('stage-index').textContent='SIEGEREHRUNG';
+  $('stage-exit').textContent='Regie';
+  const box=$('awards');
+  const key=JSON.stringify([f.phase,places]);
+  if(box.dataset.key!==key){
+    box.dataset.key=key;
+    const cards=[2,1,3].map((n,i)=>{
+      const r=places[i],fresh=step===4-n;
+      return '<div class="award rank'+n+(fresh?' current':'')+(r?' revealed':'')+'">'+
+        '<div class="honour">'+(r?'<small>BUCH '+escapeHtml(r.team)+'</small><b>'+cleanTitle(r.title)+'</b><span>'+Number(r.final).toFixed(3).replace('.',',')+' / 20</span>':'')+'</div>'+
+        '<div class="plinth"><strong>'+n+'</strong></div></div>';
+    });
+    const title=!ready?'Bitte kurz warten':step===0?'Die Entscheidung ist gefallen':step<4?'Der '+(4-step)+'. Platz':'Herzlichen Glückwunsch!';
+    box.innerHTML='<h2>'+title+'</h2><div class="rostrum">'+cards.join('')+'</div>';
+  }
+  advance.hidden=f.phase==='done';
+  advance.textContent=guidedUncertain?'Stand prüfen':({announcement:'3. Platz aufdecken',third:'2. Platz aufdecken',second:'1. Platz aufdecken',first:'Gesamtes Podest',podium:'Abschliessen · Podest bleibt sichtbar'})[f.phase]||'';
+  advance.disabled=stageBusy||adminBusy||Date.now()<unlockAt||$('flow-next').disabled||!ready;
+}
+// The jury check must complete while the private dashboard is still active.
+$('flow-next').onclick=()=>{
+  if(adminData?.flow?.phase!=='results'||guidedUncertain)return guidedAdvance('next');
+  if(!juryGate()||adminBusy||$('flow-next').disabled)return;
+  const transition=guidedAdvance('next');
+  session.setItem('ll_stage','on');stage.showModal();paintStage();
+  stage.requestFullscreen?.().catch(()=>{});
+  transition.finally(()=>{unlockAt=Date.now()+1200;paintStage()});
+};
+
+async function listReports(){
+  const dir=backupFolder,box=$('records-files'),info=$('records-location');
+  box.replaceChildren();
+  if(!dir){info.textContent='Kein Ordner verbunden. Prüfe den Downloadordner und die Ordnerfreigabe.';return}
+  try{
+    const files=[];
+    for await(const [name,handle] of dir.entries()){
+      if(handle.kind==='file'&&/^LEBEN-LESEN_(JURY_Rangliste_|Buch-).+\.(pdf|csv)$/i.test(name))files.push([name,handle]);
+    }
+    if(dir!==backupFolder)return;
+    info.textContent='Ordner «'+dir.name+'» · '+files.length+' Dateien. Ein Klick speichert eine Kopie im Downloadordner.';
+    files.sort(([a],[b])=>b.startsWith('LEBEN-LESEN_JURY')-a.startsWith('LEBEN-LESEN_JURY')||b.localeCompare(a));
+    for(const [name,handle] of files){
+      const btn=document.createElement('button');
+      btn.type='button';btn.textContent=name;
+      btn.onclick=async()=>{try{requestLocalDownload(await handle.getFile(),name)}catch{info.textContent='Datei nicht lesbar. Bitte die Ordnerfreigabe prüfen.'}};
+      box.append(btn);
+    }
+  }catch{info.textContent='Ordner nicht lesbar. Bitte die Freigabe prüfen.'}
+}
+$('records').ontoggle=()=>{if($('records').open)listReports()};

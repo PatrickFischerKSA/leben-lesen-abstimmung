@@ -67,3 +67,54 @@ body.stage-covered{background:#12203b}
 #stage-lock h2{color:white;font-size:4vw}#stage-lock button{margin:2em .4em}
 .projection-mode #return-to-vote,.projection-mode #qr-enlarge{display:none}
 @media(max-width:650px){#stage section{grid-template-columns:1fr;text-align:center}#stage aside img{width:24vh}#stage button{padding:.7em}#stage-lock{padding:10vh 6vw}}
+
+/* Question list and stepped rostrum */
+#records{margin:1.25rem 0;padding:1em;border:1px solid var(--line)}
+#records summary{font-weight:750;cursor:pointer}
+#records-files{display:grid;gap:.35rem}
+#records-files button{background:white;color:var(--ink);text-align:left;overflow-wrap:anywhere;padding:.65em;border:1px solid var(--line);font:600 .94rem system-ui}
+#stage{padding:3dvh 4vw;grid-template-rows:auto minmax(0,1fr) auto}
+#stage[open]{grid-template-rows:auto minmax(0,1fr) auto}
+#stage #stage-book{min-height:0;overflow:auto;grid-template-columns:minmax(0,1fr) 26%;padding:1.5dvh 0;align-items:safe center}
+#stage-book>div{display:grid;grid-template-columns:1fr auto;align-items:center}
+#stage #stage-title{font-size:min(6vw,8.5dvh);margin:0}
+#stage #stage-time{font-size:min(5vw,8dvh);grid-row:2;grid-column:2}
+#stage #stage-label,#stage #stage-note{font-size:min(1.65vw,2.7dvh);grid-column:1/-1;margin:.5dvh 0}
+#stage #stage-label{text-transform:uppercase;letter-spacing:.08em;font-weight:750}
+#stage-questions,#projection-questions{grid-column:1/-1;display:grid;gap:1.35dvh;margin-top:2dvh;text-align:left;font:500 min(1.68vw,2.85dvh)/1.2 system-ui}
+#stage-questions>div,#projection-questions>div{border-left:.25em solid #5fd3bd;padding-left:.75em}
+#stage-questions b,#projection-questions b{display:block;color:#75e0c9;margin-bottom:.12em}
+#stage footer{padding-top:2dvh}
+#stage footer button{padding:.68em 1.1em;font-size:min(1.75vw,3dvh)}
+.projection-mode .projector-view:has(#projection-questions:not([hidden])){padding:2vh 3vw;min-height:0}
+.projection-mode .projector-view:has(#projection-questions:not([hidden])) h2{font-size:7vh;margin:1vh 0}
+.projection-mode .projector-view p{margin:.5vh 0}
+.projection-mode #projector-clock{font-size:8vh}
+#awards{display:grid;grid-template-rows:auto minmax(0,1fr);min-height:0;align-self:stretch;padding:3dvh 0 4dvh;text-align:center;background:radial-gradient(ellipse at 50% 100%,#304976,transparent 70%)}
+#awards h2{font:500 min(5vw,8dvh)/1.05 Georgia,serif;margin:0;color:#fff6de;letter-spacing:-.035em}
+.rostrum{display:grid;grid-template-columns:repeat(3,1fr);align-items:end;gap:.65vw;width:93%;margin:0 auto;border-bottom:3px solid #fff6de88}
+.award{--metal:#b8cce1;--rise:21dvh}
+.rank1{--metal:#ffd461;--rise:30dvh}
+.rank3{--metal:#f5a976;--rise:15dvh}
+.plinth{height:var(--rise);display:grid;place-items:center;color:#fff9;background:#fff1;border:1px solid #ffffff4d;border-top:6px solid var(--metal);border-radius:10px 10px 0 0}
+.revealed .plinth{color:#12203b;background:linear-gradient(120deg,#ffffff50,transparent 70%),var(--metal)}
+.plinth strong{font:800 min(6.5vw,11dvh)/1 system-ui;color:inherit}
+.honour{display:grid;gap:.65dvh;padding-bottom:2.5dvh;justify-items:center}
+.honour small{font:750 min(1.35vw,2.5dvh) system-ui;letter-spacing:.14em;color:var(--metal)}
+.honour b{font:600 min(4vw,7dvh)/1.2 Georgia,serif}
+.honour span{font:600 min(2vw,3.5dvh) system-ui;font-variant-numeric:tabular-nums}
+@media(prefers-reduced-motion:no-preference){.award.current .honour{animation:rise-in .55s ease-out both}}
+@keyframes rise-in{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@media(max-aspect-ratio:6/5){
+ #stage-questions,#projection-questions{font-size:min(2.35vw,2.5dvh)}
+ #stage #stage-note,#stage #stage-label,#stage footer button{font-size:min(2.5vw,2.9dvh)}
+ #stage #stage-book{grid-template-columns:minmax(0,1fr) 24%;gap:2vw}
+ #stage aside{font-size:2vw}
+}
+@media(max-aspect-ratio:3/4){
+ #stage #stage-book{grid-template-columns:1fr;text-align:left}
+ #stage #stage-book aside img{width:16dvh}
+ #stage-questions{font-size:clamp(14px,3.2vw,2.25dvh)}
+ #stage #stage-note,#stage #stage-label,#stage footer button,#stage aside{font-size:14px}
+ #stage #stage-title,#stage #stage-time{font-size:8vw}
+}
