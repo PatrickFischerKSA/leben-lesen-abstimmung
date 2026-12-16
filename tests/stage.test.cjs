@@ -90,3 +90,16 @@ test('private check stays inline and a delayed announcement starts on a blank po
  assert.equal($('stage-next').textContent,'3. Platz aufdecken');
  assert($('stage-book').hidden);assert($('stage-lock').hidden);
 });
+test('celebration starts once per confirmed reveal and never on a mismatched result',()=>{
+ const {c,d,$}=fixture(),events=[];
+ $('awards').dataset={};c.festiveReveal=(_,n)=>events.push(n);
+ c.presentationWinners=()=>d.results.slice(0,3);c.escapeHtml=c.cleanTitle=x=>x;
+ d.settings.resultsVisible=true;
+ for(const [i,phase] of ['announcement','third','second','first','podium','done'].entries()){
+   d.flow.phase=phase;d.settings.podiumStep=Math.min(4,i);
+   c.paintStage();c.paintStage();
+ }
+ assert.deepEqual(events,[0,1,2,3,4]);
+ d.settings.resultsVisible=false;c.paintStage();
+ assert.equal(events.length,5);assert.doesNotMatch($('awards').innerHTML,/Werk/);
+});

@@ -121,3 +121,23 @@ body.stage-covered{background:#12203b}
 #stage:has(#awards:not([hidden])) footer {border:0}
 #stage #stage-lock button {font-size:min(1.65vw,2.8dvh);padding:.7em}
 #stage #stage-private {background:#263a59;color:white}
+
+/* Weihnachtslicht bleibt hinter Schrift und Bedienelementen. */
+#stage:has(#awards:not([hidden])) {
+  background:radial-gradient(ellipse at 0 45%,#005f65,transparent 48%),
+    radial-gradient(ellipse at 100% 35%,#772452,transparent 50%),
+    linear-gradient(#0a1234,#162654 68%,#09132e);
+  isolation:isolate;
+}
+#awards .festive {position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:-1}
+#stage #awards {background:none}
+#awards h2 {color:#fff2bd;text-shadow:0 3px 8px #06082e,0 0 28px #ffb33952}
+#awards .honour {text-shadow:0 2px 6px #070e2b,0 0 18px #070e2b}
+#awards .plinth {background-color:#162448c9}
+#awards .revealed .plinth {
+  background:linear-gradient(125deg,#ffffffa8,transparent 34%,#ffffff65 51%,transparent 75%),var(--metal);
+  box-shadow:inset 0 -1.4vh 0 #13102c18,0 0 25px #fff2;
+}
+#awards .current .plinth {box-shadow:0 0 32px color-mix(in srgb,var(--metal) 48%,transparent);border-color:#fff8d6}
+#awards h2 {font-size:min(4.15vw,7dvh)}
+#awards:has(.current) h2 {font-size:min(5vw,8dvh)}
