@@ -144,7 +144,7 @@ function paintStage(){
     return;
   }
   const phase=valid?f.phase:'pause',time=roundRemaining(adminData?.settings), voting=phase==='voting';
-  const blocked=$('flow-next').disabled,repeat=phase==='review'&&f.canRepeat&&!guidedUncertain;
+  const blocked=$('flow-next').disabled;
   const end=phase==='results',book=Number(f?.book);
   const awards=Object.hasOwn(awardSteps,phase);
   $('awards').hidden=!awards;
@@ -158,8 +158,8 @@ function paintStage(){
   stage.querySelector('aside').hidden=end||!valid;
   $('stage-note').textContent=end?'Die Jury prüft das Ergebnis.':!valid?'Bitte kurz warten.':guidedUncertain?'Verbindung wird geprüft.':
     voting&&time?'Bewertung auf dem eigenen Gerät speichern.':phase==='presentation'?'Die Abstimmung beginnt nach der Vorstellung.':
-    repeat?'Es fehlen noch Wertungen.':phase==='review'&&!blocked?'Die Runde ist abgeschlossen.':'Bitte kurz warten.';
-  const label=guidedUncertain?'Stand prüfen':repeat?'Nachrunde starten':phase==='presentation'?'Abstimmung starten · 90 s':
+    phase==='review'&&!blocked?'Die Runde ist abgeschlossen.':'Bitte kurz warten.';
+  const label=guidedUncertain?'Stand prüfen':phase==='presentation'?'Abstimmung starten · 90 s':
     voting?(time?'Abstimmung läuft':'Runde abschliessen'):phase==='review'?(book===10?'Abstimmung beenden':'Weiter zu Buch '+String(book+1).padStart(2,'0')):'Buch 01 vorbereiten';
   advance.hidden=end&&reportState!=='failed';
   $('stage-exit').textContent=end?'Zur privaten Auswertung':'Regie';
@@ -167,7 +167,7 @@ function paintStage(){
   if(end)advance.hidden=true;
   advance.textContent=end?'':label;
   advance.disabled=stageBusy||adminBusy||!valid||Date.now()<unlockAt||
-    (end?true:repeat?$('flow-repeat').disabled||backupsPending()||!localCopyReady():blocked);
+    (end?true:blocked);
   if(!valid||end)return;
   if(voting&&!time&&!blocked&&!guidedUncertain&&!stageBusy&&!document.hidden&&lastClose!==f.revision){
     lastClose=f.revision;
@@ -180,10 +180,9 @@ async function stepStage(){
   const f=adminData?.flow;
   if(!f||f.conflict||!phaseList.includes(f.phase))return;
   if(f.phase==='results')return;
-  const repeat=f.phase==='review'&&f.canRepeat&&!guidedUncertain;
-  if(repeat?$('flow-repeat').disabled:$('flow-next').disabled)return;
+  if($('flow-next').disabled)return;
   stageBusy=true;advance.disabled=true;
-  try{await guidedAdvance(repeat?'repeat':'next')}
+  try{await guidedAdvance('next')}
   finally{unlockAt=Date.now()+900;stageBusy=false;paintStage()}
 }
 launch.onclick=()=>{

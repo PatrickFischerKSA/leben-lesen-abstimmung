@@ -183,7 +183,7 @@ function renderGuidedFlow(){
   button.disabled=adminBusy||pendingRestore||journalBlocked||!flow||(!guidedUncertain&&pendingBackup)||(!guidedUncertain&&(!canNext||!!blocked||(setup&&!juryValid)));
   button.hidden=!!flow?.conflict&&!guidedUncertain||phase==="done";
   button.textContent=adminBusy?"Bitte warten …":"Weiter";
-  $("flow-repeat").hidden=!flow?.canRepeat||guidedUncertain;$("flow-repeat").disabled=adminBusy||pendingRestore;
+  if(!blocked&&flow?.reviewWarning){$("flow-blocked").textContent=flow.reviewWarning;$("flow-blocked").hidden=false;}
   $("flow-resume").hidden=!flow?.conflict||guidedUncertain;$("flow-resume").disabled=adminBusy||pendingRestore||(setup&&!juryValid);
   $("flow-downloads").hidden=phase!=="done";
   if(typeof stageControls==="function")stageControls(flow,button);
@@ -301,4 +301,4 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)poll()});
 
 if("serviceWorker" in navigator)navigator.serviceWorker.register("./sw.js").catch(()=>{});
 
-$("flow-next").onclick=()=>guidedAdvance("next");$("flow-repeat").onclick=()=>guidedAdvance("repeat");$("flow-resume").onclick=()=>guidedAdvance("resume");$("flow-jury-count").oninput=renderGuidedFlow;$("advanced-regie").addEventListener("toggle",renderGuidedFlow);$("flow-export-csv").onclick=exportCsv;$("flow-export-presentation").onclick=exportPresentation;
+$("flow-next").onclick=()=>guidedAdvance("next");$("flow-resume").onclick=()=>guidedAdvance("resume");$("flow-jury-count").oninput=renderGuidedFlow;$("advanced-regie").addEventListener("toggle",renderGuidedFlow);$("flow-export-csv").onclick=exportCsv;$("flow-export-presentation").onclick=exportPresentation;
