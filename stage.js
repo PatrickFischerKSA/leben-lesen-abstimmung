@@ -9,10 +9,18 @@ function ranking(d){
   if(f.phase!=='results'||f.conflict||!f.canNext||!d.tieBreak||d.tieBreak.unresolved||
     !Number.isInteger(f.juryExpected)||f.juryExpected<1||s.activeTeam||s.roundEndsAt||
     s.audienceOpen||s.juryOpen||s.resultsVisible||s.podiumStep||
-    ids?.length!==10||new Set(ids).size!==10||d.results.length!==10)return null;
+    !Array.isArray(ids)||new Set(ids).size!==ids.length||d.results.length!==10)return null;
   const rows=ids.map(id=>d.results.find(r=>r.team===id));
-  return rows.every(r=>r?.audience?.ballots>0&&r.jury?.ballots===f.juryExpected&&
-    [r.final,r.audience.total,r.jury.total].every(n=>Number.isFinite(n)&&n>=4&&n<=20))?rows:null;
+  const empty=d.results.filter(r=>!r.audience&&!r.jury&&r.final===null);
+  if(rows.length+empty.length!==10)return null;
+  for(const r of rows){
+    if(!r)return null;
+    const groups=[r.audience,r.jury].filter(Boolean);
+    if(!groups.length||!groups.every(g=>Number.isInteger(g.ballots)&&g.ballots>0&&Number.isFinite(g.total)&&g.total>=4&&g.total<=20))return null;
+    const score=groups.reduce((sum,g)=>sum+g.total,0)/groups.length;
+    if(!Number.isFinite(r.final)||Math.abs(score-r.final)>1e-8)return null;
+  }
+  return [...rows,...empty];
 }
 async function localGroups(dir,rows){
   try{
@@ -42,28 +50,28 @@ async function juryPDF(rows,lib,stamp,groups){
   text('Abstimmung abgeschlossen   ·   '+stamp+' Uhr',36,695,12);
   stripe(631,37,ink);
   ['Rang','Werk','Publikum','Jury','Gesamt'].forEach((v,i)=>text(v,[46,95,335,436,546][i],645,11,true,white,i>1));
-  const points=n=>n.toFixed(3).replace('.',',');
+  const points=n=>n==null?"–":n.toFixed(3).replace('.',',');
   rows.forEach((r,i)=>{
     const y=631-(i+1)*46;
     stripe(y,46,i===0?lib.rgb(1,.91,.63):i%2?lib.rgb(.94,.96,.97):white);
-    text(i+1,52,y+17,14,true);text(r.title,95,y+17,12,true);
+    text(r.final===null?"–":i+1,52,y+17,14,true);text(r.title,95,y+17,12,true);
     [r.audience,r.jury].forEach((g,k)=>{
       const x=k?436:335;
-      text(points(g.total),x,y+24,11,false,ink,true);
-      text(g.ballots+(g.ballots===1?' Stimme':' Stimmen'),x,y+10,9,false,teal,true);
+      text(points(g?.total),x,y+24,11,false,ink,true);
+      text((g?.ballots??0)+(g?.ballots===1?' Stimme':' Stimmen'),x,y+10,9,false,teal,true);
     });
     text(points(r.final),546,y+17,14,true,ink,true);
   });
-  text('Publikum und Jury zählen je 50 %. Maximal 20 Punkte pro Werk.',36,129,11,true);
+  text('Je 50 % für Publikum und Jury. Stimmt nur eine Gruppe ab, zählt sie allein.',36,129,11,true);
   text('Die Reihenfolge berücksichtigt bestätigte Gleichstandsentscheide.',36,107);
-  text('Die angezeigten Punktzahlen sind auf drei Nachkommastellen gerundet.',36,88);
+  text('Ohne Stimmen kein Rang. Es zählen nur Stimmen innerhalb der 90 Sekunden.',36,88);
   if(groups){
     page=doc.addPage();
     text('FMS   /   LEBEN LESEN',36,789,12,true,teal);
     text('VERTRAULICH   /   JURY',559,789,11,true,teal,true);
     text('Ausgezeichnete Gruppen',35,733,31,true);
     text('Gruppenzuordnung aus dem FMS-Projekt   ·   '+stamp+' Uhr',36,699,11);
-    rows.slice(0,3).forEach((r,i)=>{
+    rows.filter(r=>r.final!==null).slice(0,3).forEach((r,i)=>{
       const y=634-189*i;
       stripe(y,37,ink);
       text((i+1)+'. Platz     '+r.title,48,y+12,14,true,white);
@@ -226,7 +234,7 @@ function showQuestions(container,phase){
 function releasedPlaces(f,s,winners){
   const step=awardSteps[f.phase];
   if(f.conflict||!step||s.podiumStep!==step||s.resultsVisible!==true||
-    s.activeTeam||s.roundEndsAt||s.audienceOpen||s.juryOpen||winners.length!==3)return [];
+    s.activeTeam||s.roundEndsAt||s.audienceOpen||s.juryOpen||winners.length>3)return [];
   return [2,1,3].map(place=>place>=4-step?winners[place-1]:null);
 }
 function paintAwards(f){
@@ -240,9 +248,9 @@ function paintAwards(f){
   if(box.dataset.key!==key){
     box.dataset.key=key;
     const cards=[2,1,3].map((n,i)=>{
-      const r=places[i],fresh=step===4-n;
-      return '<div class="award rank'+n+(fresh?' current':'')+(r?' revealed':'')+'">'+
-        '<div class="honour">'+(r?'<small>BUCH '+escapeHtml(r.team)+'</small><b>'+cleanTitle(r.title)+'</b><span>'+Number(r.final).toFixed(3).replace('.',',')+' / 20</span>':'')+'</div>'+
+      const r=places[i],fresh=step===4-n, vacant=ready&&n>=4-step&&!r;
+      return '<div class="award rank'+n+(fresh?' current':'')+(r||vacant?' revealed':'')+'">'+
+        '<div class="honour">'+(r?'<small>BUCH '+escapeHtml(r.team)+'</small><b>'+cleanTitle(r.title)+'</b><span>'+Number(r.final).toFixed(3).replace('.',',')+' / 20</span>':vacant?'<b>Nicht vergeben</b>':'')+'</div>'+
         '<div class="plinth"><strong>'+n+'</strong></div></div>';
     });
     const title=!ready?'Siegerehrung':step===0?'Die Entscheidung ist gefallen':step<4?'Der '+(4-step)+'. Platz':'Herzlichen Glückwunsch!';

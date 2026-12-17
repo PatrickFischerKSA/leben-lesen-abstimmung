@@ -8,9 +8,9 @@
   <meta name="theme-color" content="#17233f">
   <title>LEBEN LESEN · Abstimmung</title>
   <meta name="description" content="Publikums- und Juryabstimmung für das FMS-Kreativprojekt LEBEN LESEN.">
-  <link rel="stylesheet" href="style.css?v=20261217-once">
+  <link rel="stylesheet" href="style.css?v=20261217-counts">
 </head>
-<body><script src="stage-cover.js?v=20261217-once"></script>
+<body><script src="stage-cover.js?v=20261217-counts"></script>
   <header class="topbar"><a href="./">FMS<span>/</span>LEBEN</a><nav><button data-view="vote">Abstimmen</button><button data-view="podium">Podium</button><button data-view="jury">Jury</button><button data-view="admin">Leitung</button></nav></header>
   <aside class="qr-rail" aria-label="Dauerhafter Zugang zur Abstimmung">
     <div class="qr-rail-copy"><strong>Wieder einsteigen</strong><div class="round-clock" id="round-clock"><span id="round-timer-label">Keine Abstimmungsrunde</span><b id="round-time" role="timer" aria-label="Verbleibende Abstimmungszeit">–</b></div><p>Rausgeflogen? Scanne diesen Code erneut.</p></div>
@@ -58,7 +58,7 @@
         <div class="control-head"><div><p class="eyebrow">Schritt für Schritt</p><h2>Abstimmungsregie</h2></div></div>
         <section id="guided-flow" class="guided-flow" aria-label="Geführter Ablauf">
           <p id="flow-progress" class="eyebrow">Stand wird geladen</p><h3 id="flow-title">Ablauf wird geladen</h3><p id="flow-instruction"></p>
-          <div id="flow-setup"><label for="flow-jury-count">Wie viele Jurymitglieder bewerten?<input id="flow-jury-count" type="number" min="1" max="100" inputmode="numeric" placeholder="Anzahl eingeben"></label><small>Diese Zahl wird nach jedem Buch automatisch kontrolliert.</small></div>
+          <div id="flow-setup"><label for="flow-jury-count">Wie viele Jurymitglieder bewerten?<input id="flow-jury-count" type="number" min="1" max="100" inputmode="numeric" placeholder="Anzahl eingeben"></label><small>Diese Zahl dient nur zur Kontrolle. Es zählen alle rechtzeitigen Stimmen.</small></div>
           <div id="stage-entry" hidden><button type="button" id="launch-stage">Beamer starten</button><small>Die Regie erst öffnen, wenn das Publikum den Mac nicht mehr sieht.</small></div>
           <div id="jury-report" hidden><strong>Private Auswertung</strong><p id="report-status" role="status"></p><button id="report-retry" type="button" hidden>Rangliste erneut sichern</button><label id="report-confirm" hidden><input type="checkbox" id="jury-read"> Die Jury hat das PDF gesehen. «Siegerverkündung starten» zeigt das verdeckte Podest. Erst dann das Beamerbild wieder einschalten.</label></div>
           <p id="flow-next-action" class="flow-next-action"></p><p id="flow-blocked" class="tie-warning" role="status" hidden></p>
@@ -111,12 +111,12 @@
   </main>
   <footer><span>LEBEN LESEN · FMS Kreativprojekt</span><a href="https://leben-lesen-fms.patrickoliverfischer.chatgpt.site/#abstimmung">Kriterien und Projektseite</a></footer>
   <script src="vendor/pdf-lib-1.17.1.min.js" integrity="sha384-weMABwrltA6jWR8DDe9Jp5blk+tZQh7ugpCsF3JwSA53WZM9/14PjS5LAJNHNjAI" defer></script>
-  <script src="backup-files.js?v=20261217-once" defer></script>
-  <script src="provider-failover.js?v=20261217-once" defer></script>
-  <script src="app.js?v=20261217-once" defer></script>
-  <script src="auto-backups.js?v=20261217-once" defer></script>
-  <script src="local-live.js?v=20261217-once" defer></script>
-  <script src="restore.js?v=20261217-once" defer></script>
+  <script src="backup-files.js?v=20261217-counts" defer></script>
+  <script src="provider-failover.js?v=20261217-counts" defer></script>
+  <script src="app.js?v=20261217-counts" defer></script>
+  <script src="auto-backups.js?v=20261217-counts" defer></script>
+  <script src="local-live.js?v=20261217-counts" defer></script>
+  <script src="restore.js?v=20261217-counts" defer></script>
   <dialog id="stage" aria-label="Beamerpräsentation">
     <header><b>FMS <span>/</span> LEBEN LESEN</b><span id="stage-index"></span></header>
     <section id="stage-book"><div><p id="stage-label"></p><h1 id="stage-title"></h1><strong id="stage-time"></strong><p id="stage-note"></p><div id="stage-questions" hidden></div></div>
@@ -125,6 +125,6 @@
     <div id="awards" hidden></div><footer><button type="button" id="stage-exit">Regie</button><span id="stage-lock" hidden><button type="button" id="stage-back">Zurück</button> <button type="button" id="stage-private">Bild ist aus · Regie öffnen</button></span><button type="button" id="stage-next">Weiter</button></footer>
 
   </dialog>
-  <script src="stage.js?v=20261217-once" defer></script>
+  <script src="stage.js?v=20261217-counts" defer></script>
 </body>
 </html>
