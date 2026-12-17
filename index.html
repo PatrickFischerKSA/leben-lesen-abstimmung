@@ -49,7 +49,7 @@
     </section>
 
     <section id="jury-view" class="panel view" hidden>
-      <div class="login-card"><p class="eyebrow">Geschützter Zugang</p><h2>Jury</h2><p>Die E-Mail-Adresse wird nur beim Eintritt geprüft und danach verworfen. Sie erscheint weder in den Abstimmungsdaten noch im Dashboard oder Export. Einzelne Jurystimmen können keiner Person zugeordnet werden.</p><form id="jury-login"><label>E-Mail-Adresse<input name="name" type="email" required autocomplete="email"></label><label>Jurypasswort<input name="password" type="password" required autocomplete="current-password"></label><button>Anonymen Juryraum öffnen</button></form></div>
+      <div class="login-card"><p class="eyebrow">Geschützter Zugang</p><h2>Jury</h2><p>Die E-Mail-Adresse wird nur beim Eintritt geprüft und danach verworfen. Sie erscheint weder in den Abstimmungsdaten noch im Dashboard oder Export. Einzelne Jurystimmen können keiner Person zugeordnet werden.</p><form id="jury-login" method="post" novalidate><label>E-Mail-Adresse<input name="name" type="email" required autocomplete="email" autocapitalize="none" spellcheck="false"></label><label>Jurypasswort<input name="password" type="password" required autocomplete="current-password"></label><button type="submit">Anonymen Juryraum öffnen</button><div id="jury-feedback" role="status" aria-live="polite" style="font-weight:700;padding:12px;background:#f5cf58" hidden></div></form></div>
     </section>
 
     <section id="admin-view" class="panel view" hidden>
@@ -113,7 +113,7 @@
   <script src="vendor/pdf-lib-1.17.1.min.js" integrity="sha384-weMABwrltA6jWR8DDe9Jp5blk+tZQh7ugpCsF3JwSA53WZM9/14PjS5LAJNHNjAI" defer></script>
   <script src="backup-files.js?v=20261217-counts" defer></script>
   <script src="provider-failover.js?v=20261217-counts" defer></script>
-  <script src="app.js?v=20261217-counts" defer></script>
+  <script src="app.js?v=20261217-jury2" defer></script>
   <script src="auto-backups.js?v=20261217-counts" defer></script>
   <script src="local-live.js?v=20261217-counts" defer></script>
   <script src="restore.js?v=20261217-counts" defer></script>

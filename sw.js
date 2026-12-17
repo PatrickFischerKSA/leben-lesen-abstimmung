@@ -1,6 +1,6 @@
 // Only the public app shell is cached. API calls, tokens and results are never cached.
-const CACHE = 'leben-lesen-shell-20261217-counts';
-const FILES = ['./', './index.html', './style.css?v=20261217-counts', './provider-failover.js?v=20261217-counts', './app.js?v=20261217-counts', './stage-cover.js?v=20261217-counts', './stage.js?v=20261217-counts', './qr.svg', './backup-files.js?v=20261217-counts', './auto-backups.js?v=20261217-counts', './vendor/pdf-lib-1.17.1.min.js', './restore.js?v=20261217-counts', './local-live.js?v=20261217-counts'];
+const CACHE = 'leben-lesen-shell-20261217-jury2';
+const FILES = ['./', './index.html', './style.css?v=20261217-counts', './provider-failover.js?v=20261217-counts', './app.js?v=20261217-jury2', './stage-cover.js?v=20261217-counts', './stage.js?v=20261217-counts', './qr.svg', './backup-files.js?v=20261217-counts', './auto-backups.js?v=20261217-counts', './vendor/pdf-lib-1.17.1.min.js', './restore.js?v=20261217-counts', './local-live.js?v=20261217-counts'];
 self.addEventListener('install', event => event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(FILES))));
 self.addEventListener('activate', event => event.waitUntil((async()=>{
   for(const key of await caches.keys())if(key.startsWith('leben-lesen-shell-')&&key!==CACHE)await caches.delete(key);

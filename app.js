@@ -141,8 +141,43 @@ async function submitVote(event){
   }catch(e){message(`${e.message} Deine Auswahl bleibt erhalten.`,true)}finally{voteBusy=false;document.querySelectorAll("#criteria fieldset").forEach(el=>el.disabled=false);button.disabled=false;button.textContent="Wertung speichern";renderTeams()}
 }
 
-function showView(view){if(voteBusy)return;saveDraft();selectedTeam=null;activeView=view;document.querySelectorAll(".view").forEach(el=>el.hidden=true);document.querySelectorAll("[data-view]").forEach(el=>el.classList.toggle("active",el.dataset.view===view));if(view==="vote"){mode="audience";$("vote-role").textContent="Publikumsstimme";$("vote-help").textContent="Du kannst deine Wertung bis zum Schliessen der Abstimmung erneut öffnen und verändern. Die Leitung gibt ein Werk nach dem anderen frei. Pro Gerät und Werk zählt genau eine Stimme.";$("vote-view").hidden=false;backToTeams();updateStatus()}if(view==="podium"){$("podium-view").hidden=false;loadPodium()}if(view==="beamer"){$("projector-view").hidden=false;renderProjection();if(["third","second","first","podium","done"].includes(state?.projection?.phase))loadPodium()}if(view==="jury"){mode="jury";if(juryToken){$("vote-role").textContent="Anonyme Jurystimme";$("vote-help").textContent="Deine Wertung wird anonym und endgültig in die Gesamtsumme eingerechnet. Für die Ausfallsicherung wird ein verschlüsselter Beleg ohne Namen oder E-Mail-Adresse gespeichert.";$("vote-view").hidden=false;backToTeams();updateStatus()}else $("jury-view").hidden=false}if(view==="admin"){$("admin-view").hidden=false;if(adminToken)loadAdmin();}const target=view==="beamer"?"projector-view":view==="admin"?"admin-view":view==="podium"?"podium-view":view==="jury"&&!juryToken?"jury-view":"vote-view";$(target).scrollIntoView({block:"start"});}
-async function login(event,role){event.preventDefault();const form=new FormData(event.currentTarget);try{const result=await api("/voting-login",{method:"POST",body:JSON.stringify({role,name:form.get("name"),password:form.get("password")})});if(typeof result.token!=="string"||!result.token)throw new Error("Anmeldung wurde nicht bestätigt.");if(role==="jury"){juryToken=result.token;session.setItem("ll_jury_token",juryToken);showView("jury")}else{adminToken=result.token;session.setItem("ll_admin_token",adminToken);loadAdmin()}}catch(e){message(e.message,true)}}
+function showView(view){if(voteBusy)return;saveDraft();selectedTeam=null;activeView=view;document.querySelectorAll(".view").forEach(el=>el.hidden=true);document.querySelectorAll("[data-view]").forEach(el=>el.classList.toggle("active",el.dataset.view===view));if(view==="vote"){mode="audience";$("vote-role").textContent="Publikumsstimme";$("vote-help").textContent="Du kannst deine Wertung bis zum Schliessen der Abstimmung erneut öffnen und verändern. Die Leitung gibt ein Werk nach dem anderen frei. Pro Gerät und Werk zählt genau eine Stimme.";$("vote-view").hidden=false;backToTeams();updateStatus()}if(view==="podium"){$("podium-view").hidden=false;loadPodium()}if(view==="beamer"){$("projector-view").hidden=false;renderProjection();if(["third","second","first","podium","done"].includes(state?.projection?.phase))loadPodium()}if(view==="jury"){mode="jury";if(juryToken){$("vote-role").textContent="Jury angemeldet – Anonyme Jurystimme";$("vote-help").textContent="Sie sind als Jurymitglied angemeldet. Lassen Sie diese Seite geöffnet. Sobald die Leitung die Abstimmung startet, können Sie hier bewerten.";$("vote-view").hidden=false;backToTeams();updateStatus()}else $("jury-view").hidden=false}if(view==="admin"){$("admin-view").hidden=false;if(adminToken)loadAdmin();}const target=view==="beamer"?"projector-view":view==="admin"?"admin-view":view==="podium"?"podium-view":view==="jury"&&!juryToken?"jury-view":"vote-view";$(target).scrollIntoView({block:"start"});}
+async function login(event,role){
+  event.preventDefault();
+  const jury=role==="jury",form=event.currentTarget;
+  const feedback=jury?$("jury-feedback"):null;
+  const button=feedback?form.querySelector("button"):null;
+  if(button?.disabled)return;
+  function tell(text){
+    if(!feedback){message(text,true);return}
+    feedback.hidden=false;
+    feedback.textContent=text;
+    feedback.scrollIntoView({block:"nearest"});
+  }
+  try{
+    const fields=new FormData(form);
+    const name=jury?String(fields.get("name")||"").trim():fields.get("name");
+    const password=jury?String(fields.get("password")||"").trim():fields.get("password");
+    if(jury){
+      if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(name))return tell("Bitte geben Sie eine vollständige E-Mail-Adresse ein.");
+      if(!password)return tell("Bitte geben Sie das Jurypasswort ein.");
+      if(button){button.disabled=true;button.textContent="Anmeldung läuft …"}
+      tell("Die Juryanmeldung wird geprüft …");
+    }
+    const result=await api("/voting-login",{method:"POST",body:JSON.stringify({role,name,password})});
+    if(typeof result.token!=="string"||!result.token)throw new Error("Anmeldung wurde nicht bestätigt.");
+    if(jury){
+      if(result.role && result.role!=="jury")throw new Error("Juryzugang nicht bestätigt.");
+      juryToken=result.token;session.setItem("ll_jury_token",juryToken);
+      if(feedback)feedback.hidden=true;
+      message("");showView("jury");
+    }else{adminToken=result.token;session.setItem("ll_admin_token",adminToken);loadAdmin()}
+  }catch(e){
+    tell(jury&&(!e.status||e.status===502)?"Keine Bestätigung. Prüfen Sie die Internetverbindung und versuchen Sie es erneut. "+e.message:e.message)
+  }finally{
+    if(button){button.disabled=false;button.textContent="Anonymen Juryraum öffnen"}
+  }
+}
 async function loadAdmin(force=false){if(adminBusy&&!force)return;const generation=adminGeneration,read=++adminReadSequence;try{const next=await api("/voting-admin",{headers:{authorization:`Bearer ${adminToken}`}});if(generation!==adminGeneration||read!==adminReadSequence||(next.flow&&adminData?.flow&&next.flow.revision<adminData.flow.revision))return false;if(!next.settings||!Array.isArray(next.results))throw new Error("Ungültige Regieantwort.");syncRoundClock(next.settings);adminData=next;if(typeof syncLocalBackups==="function")syncLocalBackups();if(typeof syncLiveCopy==="function")syncLiveCopy();$("admin-login-card").hidden=true;$("admin-dashboard").hidden=false;if(!settingsDirty){$("audience-open").checked=adminData.settings.audienceOpen;$("jury-open").checked=adminData.settings.juryOpen;$("active-team").innerHTML='<option value="">Pause – kein Werk freigegeben</option>'+adminData.results.slice().sort((a,b)=>a.team.localeCompare(b.team)).map(row=>`<option value="${escapeHtml(row.team)}">${escapeHtml(row.title)}</option>`).join("");$("active-team").value=adminData.settings.activeTeam||"";}document.querySelectorAll("[data-podium-step]").forEach(button=>button.classList.toggle("active",Number(button.dataset.podiumStep)===adminData.settings.podiumStep));renderResults();renderTieDecision();updateRoundTimer();renderGuidedFlow();return true;}catch(e){if(generation!==adminGeneration||read!==adminReadSequence)return false;if(![401,403].includes(e.status)){message("Regieverbindung unterbrochen. Anmeldung und letzte Ergebnisse bleiben erhalten.",true);return}adminToken="";session.removeItem("ll_admin_token");$("admin-login-card").hidden=false;$("admin-dashboard").hidden=true;message(e.message,true)}}
 let guidedPending=null,guidedUncertain=false;
 try{guidedPending=JSON.parse(session.getItem("ll_flow_pending")||"null");guidedUncertain=!!guidedPending}catch{}
