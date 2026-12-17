@@ -142,6 +142,8 @@ async function submitVote(event){
 }
 
 function showView(view){if(voteBusy)return;saveDraft();selectedTeam=null;activeView=view;document.querySelectorAll(".view").forEach(el=>el.hidden=true);document.querySelectorAll("[data-view]").forEach(el=>el.classList.toggle("active",el.dataset.view===view));if(view==="vote"){mode="audience";$("vote-role").textContent="Publikumsstimme";$("vote-help").textContent="Du kannst deine Wertung bis zum Schliessen der Abstimmung erneut öffnen und verändern. Die Leitung gibt ein Werk nach dem anderen frei. Pro Gerät und Werk zählt genau eine Stimme.";$("vote-view").hidden=false;backToTeams();updateStatus()}if(view==="podium"){$("podium-view").hidden=false;loadPodium()}if(view==="beamer"){$("projector-view").hidden=false;renderProjection();if(["third","second","first","podium","done"].includes(state?.projection?.phase))loadPodium()}if(view==="jury"){mode="jury";if(juryToken){$("vote-role").textContent="Jury angemeldet – Anonyme Jurystimme";$("vote-help").textContent="Sie sind als Jurymitglied angemeldet. Lassen Sie diese Seite geöffnet. Sobald die Leitung die Abstimmung startet, können Sie hier bewerten.";$("vote-view").hidden=false;backToTeams();updateStatus()}else $("jury-view").hidden=false}if(view==="admin"){$("admin-view").hidden=false;if(adminToken)loadAdmin();}const target=view==="beamer"?"projector-view":view==="admin"?"admin-view":view==="podium"?"podium-view":view==="jury"&&!juryToken?"jury-view":"vote-view";$(target).scrollIntoView({block:"start"});}
+const revealJury=$("jury-show");
+if(revealJury)revealJury.onchange=()=>{$("jury-secret").type=revealJury.checked?"text":"password"};
 async function login(event,role){
   event.preventDefault();
   const jury=role==="jury",form=event.currentTarget;
@@ -168,11 +170,13 @@ async function login(event,role){
     if(typeof result.token!=="string"||!result.token)throw new Error("Anmeldung wurde nicht bestätigt.");
     if(jury){
       if(result.role && result.role!=="jury")throw new Error("Juryzugang nicht bestätigt.");
+      if(revealJury){revealJury.checked=false;$("jury-secret").type="password";$("jury-secret").value=""}
       juryToken=result.token;session.setItem("ll_jury_token",juryToken);
       if(feedback)feedback.hidden=true;
       message("");showView("jury");
     }else{adminToken=result.token;session.setItem("ll_admin_token",adminToken);loadAdmin()}
   }catch(e){
+    if(jury&&e.status===401)return tell("Das Jurypasswort wurde abgelehnt. Prüfen Sie mit «Passwort anzeigen», ob es mit der Jurykarte übereinstimmt. Ersetzen Sie ein automatisch ausgefülltes Passwort.");
     tell(jury&&(!e.status||e.status===502)?"Keine Bestätigung. Prüfen Sie die Internetverbindung und versuchen Sie es erneut. "+e.message:e.message)
   }finally{
     if(button){button.disabled=false;button.textContent="Anonymen Juryraum öffnen"}
